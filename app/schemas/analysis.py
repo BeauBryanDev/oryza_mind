@@ -8,7 +8,7 @@ from pydantic import Field
 from app.schemas.common import CamelModel, SeverityLevel
 
 # My YOLO SEG  model here 
-# II will use MongoDB to store the data in v2 
+# II will use MongoDB to store the data in v3
 # Hence it is nor ORM nor SQLAlchemy
 class DiseaseFinding(CamelModel):
     """One disease found across the submitted photos."""

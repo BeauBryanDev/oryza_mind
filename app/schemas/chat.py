@@ -29,6 +29,12 @@ class ChatRequest(CamelModel):
     message: str = Field(min_length=1, max_length=4000)
     history: list[ChatTurn] = Field(default_factory=list)
     analysis: AnalysisResult | None = None
+    # Logged-in farmers only; ignored for anonymous visitors. For a farmer the
+    # server loads history from storage and ignores the history above.
+    conversation_id: str | None = Field(default=None, max_length=64)
+    # Link a new conversation to a cycle, and a turn to the diagnosis it discusses.
+    cycle_id: str | None = Field(default=None, max_length=64)
+    diagnosis_id: str | None = Field(default=None, max_length=64)
 
 
 class Citation(CamelModel):

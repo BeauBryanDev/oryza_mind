@@ -85,3 +85,5 @@ class HealthResponse(CamelModel):
     fertilizer_model_loaded: bool = False
     crop_model_loaded: bool = False
     plant_health_model_loaded: bool = False
+    # v3 persistence. False when MONGO_URI is unset; never gates status.
+    mongo_ready: bool = False
