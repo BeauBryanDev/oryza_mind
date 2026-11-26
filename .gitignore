@@ -240,3 +240,5 @@ node_modules
 .env*
 RAG
 NewDocs
+buildRAG/Oryza_Embedding2WeaviateCloud.ipynb
+
