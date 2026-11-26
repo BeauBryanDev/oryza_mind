@@ -4,7 +4,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -23,7 +23,7 @@ CLASS_NAMES: tuple[str, ...] = (  # these are the x6 class my yolo-seg model det
 # for that class. The three low-recall classes drop to 0.15; the rest stay near
 # default. Calibrated starting points from the v4 eval.
 DETECT_THRESHOLDS: dict[str, float] = { #  intended becuase model did not got good metrics
-    "Bacterial_Leaf_Blight": 0.25,
+    "Bacterial_Leaf_Blight": 0.25, # during training 
     "Brown_Spot": 0.15,
     "Leaf_Blast": 0.15,
     "Narrow_Brown": 0.15,
@@ -128,6 +128,41 @@ class Settings(BaseSettings):
     fedearroz_costs_path: Path = REPO_ROOT / "RAG" / "fedearroz_costs.json"
     fedearroz_area_path: Path = REPO_ROOT / "RAG" / "fedearroz_area.json"
     fedearroz_consumption_path: Path = REPO_ROOT / "RAG" / "fedearroz_consumption.json"
+
+    # MongoDB Atlas.
+    mongo_uri: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("MONGODB_URI", "MONGODB_URL"),
+    )
+    mongo_db_name: str = Field(
+        default="oryza_mind", validation_alias=AliasChoices("MONGO_DB_NAME", "MONGO_DB")
+    )
+    mongo_timeout_ms: int = 5000
+    # How often the admin content store is re-read from Atlas. An admin edit
+    # reaches the process that served it at once and the others within this.
+    content_refresh_seconds: int = 600
+
+    # Admin auth. Required once mongo_uri is set; there is no default secret.
+    admin_jwt_secret: str | None = None
+    admin_token_minutes: int = 60
+
+    # Farmer auth. Separate secret and audience from the admin's, Mongo_Schema.md §6.1.
+    farmer_jwt_secret: str | None = None
+    farmer_access_minutes: int = 15
+    farmer_refresh_days: int = 30
+    # False only for local http dev; browsers drop a Secure cookie over plain http
+    # on any host but localhost.
+    refresh_cookie_secure: bool = True
+    farmer_max_failed_logins: int = 5
+    farmer_lock_minutes: int = 15
+    # Bump when the Habeas Data consent text changes; sign-up must quote it.
+    consent_policy_version: str = "2026-11-v1"
+
+    followup_recheck_days_detection: int = Field(default=7, ge=1, le=90)
+    followup_recheck_days_treatment: int = Field(default=14, ge=1, le=90)
+
+    # Chat memory, Messages loaded per logged-in turn.
+    chat_history_messages: int = Field(default=20, ge=2, le=100)
 
     # HTTP
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])

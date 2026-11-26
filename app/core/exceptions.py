@@ -101,3 +101,61 @@ class UnsafeContentError(OryzaError):
 
     status_code = 500
     code = "unsafe_content"
+
+
+# Persistence and auth (v3)
+class NotAuthenticatedError(OryzaError):
+    """Missing, expired or invalid credentials."""
+
+    status_code = 401
+    code = "not_authenticated"
+
+
+class NotFoundError(OryzaError):
+    """The requested record does not exist."""
+
+    # Also returned for another owner's record, so its id is not confirmed.
+    status_code = 404
+    code = "not_found"
+
+
+class StaleWriteError(OryzaError):
+    """The record changed since it was read. Reload and try again."""
+
+    status_code = 409
+    code = "stale_write"
+
+
+class InvalidDatasetError(OryzaError):
+    """The dataset failed validation and was not written."""
+
+    status_code = 422
+    code = "dataset_invalid"
+
+
+class DatabaseUnavailableError(OryzaError):
+    """The database is not configured or not reachable."""
+
+    status_code = 503
+    code = "database_unavailable"
+
+
+class DuplicateRecordError(OryzaError):
+    """A record with the same unique key already exists."""
+
+    status_code = 409
+    code = "duplicate"
+
+
+class CycleClosedError(OryzaError):
+    """This cycle is closed. Reopen it before editing."""
+
+    status_code = 409
+    code = "cycle_closed"
+
+
+class AccountLockedError(OryzaError):
+    """Too many failed logins. Try again in a few minutes."""
+
+    status_code = 423
+    code = "account_locked"
