@@ -27,14 +27,13 @@ def _aggregate(analyses: list[ImageAnalysis]) -> list[DiseaseFinding]:
     """
     Merge per-image detections into one finding per disease.
 
-    Area is measured against total pixels across every submitted image, so the
-    ratios of several findings are comparable and sum sensibly.
+    A finding's area is its worst single image: lesion pixels over that image's
+    pixels. Dividing by every submitted pixel let a clean photo in the batch
+    halve the reading (the multi-image dilution defect).
     """
-    total_px = sum(a.total_px for a in analyses) or 1
-    
     acc: dict[str, dict] = defaultdict(
         
-        lambda: {"best": 0.0, "n": 0, "px": 0, "images": set()}
+        lambda: {"best": 0.0, "n": 0, "ratio": 0.0, "images": set()}
     )
 
     for a in analyses:
@@ -53,7 +52,8 @@ def _aggregate(analyses: list[ImageAnalysis]) -> list[DiseaseFinding]:
         # must not be counted twice.
         for name, masks in by_class.items():
             
-            acc[name]["px"] += int(np.count_nonzero(union_mask(masks, (h, w))))
+            px = int(np.count_nonzero(union_mask(masks, (h, w))))
+            acc[name]["ratio"] = max(acc[name]["ratio"], px / (a.total_px or 1))
 
     findings = [
         DiseaseFinding(
@@ -61,8 +61,8 @@ def _aggregate(analyses: list[ImageAnalysis]) -> list[DiseaseFinding]:
             scientific_name=SCIENTIFIC_NAMES.get(name),
             confidence=d["best"],
             lesion_count=d["n"],
-            affected_ratio=min(d["px"] / total_px, 1.0),
-            severity=severity_from_area(d["px"] / total_px),
+            affected_ratio=min(d["ratio"], 1.0),
+            severity=severity_from_area(d["ratio"]),
             image_indices=sorted(d["images"]),
         )
         for name, d in acc.items()
@@ -90,9 +90,9 @@ def analyze(
     ]
 
     findings = _aggregate(analyses)
-    total_px = sum(a.total_px for a in analyses) or 1
-    lesion_px = sum(a.lesion_px for a in analyses)
-    overall = min(lesion_px / total_px, 1.0)
+    # The worst photo, not the batch mean: a healthy photo alongside a
+    # diseased one must not make the disease look milder.
+    overall = min(max(a.lesion_px / (a.total_px or 1) for a in analyses), 1.0)
 
     segmentations = [
         SegmentationResult(
@@ -112,7 +112,8 @@ def analyze(
         overall_affected_ratio=overall,
         overall_severity=severity_from_area(overall),
         segmentations=segmentations,
-        metadata={"images": len(images), "total_lesions": sum(f.lesion_count for f in findings)},
+        metadata={"images": len(images), 
+                  "total_lesions": sum(f.lesion_count for f in findings)},
     )
 
     if with_recommendations and findings:

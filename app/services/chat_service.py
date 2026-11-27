@@ -8,10 +8,12 @@ from app.agent.agent import run_agent
 from app.agent.state import AgentState
 from app.core.exceptions import AgentError
 from app.schemas.analysis import AnalysisResult
-from app.schemas.chat import ChatRequest, ChatResponse, Citation, ProductHit
+from app.schemas.chat import ChatRequest, ChatResponse, ChatTurn, Citation, ProductHit
 from app.rag.retriever import RetrievedChunk
 from app.schemas.common import PipelineStage
-"""Chat turns against the agent, with the current analysis as context."""
+from app.services.farm_context import FarmContext
+
+# Chat turns against the agent, with the current analysis as context. 
 
 logger = logging.getLogger(__name__)
 
@@ -57,15 +59,21 @@ def _citations(chunks: list[RetrievedChunk]) -> list[Citation]:
     ]
 
 
-def chat(request: ChatRequest, 
-         session_id: str | None = None
-         ) -> ChatResponse:
-    
-    sid = session_id or str(uuid.uuid4())
-    state = _state_from(request.analysis, sid)
+def run_chat(request: ChatRequest,
+             session_id: str,
+             history: list[ChatTurn],
+             farm: FarmContext | None = None,
+             ) -> tuple[ChatResponse, list[str]]:
+    """One turn with the history the caller chose. Returns the tool names used too."""
+    state = _state_from(request.analysis, session_id)
+
+    if farm is not None:
+        state.farm_context = farm.block
+        # Only steers retrieval; a photo sent with this turn always wins.
+        state.history_diseases = farm.filter_diseases
 
     try:
-        reply, chunks = run_agent(request.message, state, request.history)
+        reply, chunks = run_agent(request.message, state, history)
         
     except AgentError:
         raise
@@ -78,9 +86,18 @@ def chat(request: ChatRequest,
     if not chunks:
         logger.info("answered with no retrieved context")
 
-    return ChatResponse(
+    response = ChatResponse(
         reply=reply,
         suggestions=FALLBACK_SUGGESTIONS if request.analysis else None,
         citations=_citations(chunks),
         products=[ProductHit.model_validate(p) for p in state.products],
     )
+    return response, state.tools_used
+
+
+def chat(request: ChatRequest, 
+         session_id: str | None = None
+         ) -> ChatResponse:
+    """The anonymous path: history comes from the request body, nothing is stored."""
+    response, _ = run_chat(request, session_id or str(uuid.uuid4()), request.history)
+    return response
