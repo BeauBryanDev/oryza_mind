@@ -9,6 +9,7 @@ from pathlib import Path
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 
+from app.db import content_store
 from app.core.config import get_settings
 """Colombian rice market figures from the FEDEARROZ / FNA sheets."""
 
@@ -39,7 +40,6 @@ DISCLAIMER = (
     "before making a financial decision."
 )
 # THANK YOU FEDEARROZ FOR THIS DATA, I WILL CITE YOU IN FRONTEND
-# TODO :  add a link to the FEDEARROZ website, They deserved credit.
 
 PRICE_TOOL_DESCRIPTION = (
     "Gives the Colombian paddy rice price (arroz paddy verde) in Colombian "
@@ -123,7 +123,13 @@ def _fold(text: str | None) -> str:
 
 @lru_cache
 def _load(path: Path) -> dict:
-    
+    # The dataset id is the file stem, e.g. fedearroz_prices. Atlas wins when
+    # the content store holds it; the committed file is the fallback.
+    stored = content_store.dataset(path.stem)
+
+    if stored is not None:
+        return stored
+
     if not path.exists():
         
         logger.warning("fedearroz dataset missing at %s", path)
@@ -131,6 +137,9 @@ def _load(path: Path) -> dict:
     
     with path.open(encoding="utf-8") as fh:
         return json.load(fh)
+
+
+content_store.on_change(_load.cache_clear)
 
 
 def _cop(value: float) -> str:

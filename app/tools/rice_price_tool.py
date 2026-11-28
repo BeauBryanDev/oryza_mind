@@ -8,12 +8,14 @@ from functools import lru_cache
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 
+from app.db import content_store
 from app.core.config import get_settings
 """Rice producer prices over the FAOSTAT bulk snapshot."""
 
 logger = logging.getLogger(__name__)
 
 PRICES_PATH = get_settings().faostat_prices_path
+DATASET_ID = "rice_producer_prices"
 
 FIRST_YEAR = 2015
 MIN_YEARS_REPORTED = 8
@@ -80,29 +82,38 @@ def _fold(text: str | None) -> str:
     return "".join(c for c in text if not unicodedata.combining(c)).lower().strip()
 
 
-@lru_cache
-def load_prices() -> dict:
-    """The snapshot, already split into reliable and unreliable series."""
-    if not PRICES_PATH.exists():
-        
-        logger.warning("rice price snapshot missing at %s", PRICES_PATH)
-        return {"reliable": {}, "excluded": {}, "fetched_at": None, "newest_year": None}
-
-    with PRICES_PATH.open(encoding="utf-8") as fh:
-        payload = json.load(fh)
-
-    countries = payload.get("countries", [])
+def split_reliable(countries: list[dict]) -> tuple[dict[str, dict], dict[str, dict], int]:
+    """Apply the reliability gate. Also run on every admin write."""
     newest = max((c["latest_year"] for c in countries), default=0)
-
     reliable: dict[str, dict] = {}
     excluded: dict[str, dict] = {}
-    
+
     for row in countries:
-        
+
         reported = sum(1 for y in row["prices"] if int(y) >= FIRST_YEAR)
         fresh = row["latest_year"] >= newest - MAX_YEARS_BEHIND
         bucket = reliable if (reported >= MIN_YEARS_REPORTED and fresh) else excluded
         bucket[_fold(row["area"])] = row
+
+    return reliable, excluded, newest
+
+
+@lru_cache
+def load_prices() -> dict:
+    """The snapshot, already split into reliable and unreliable series."""
+    payload = content_store.dataset(DATASET_ID)
+
+    if payload is None:
+
+        if not PRICES_PATH.exists():
+
+            logger.warning("rice price snapshot missing at %s", PRICES_PATH)
+            return {"reliable": {}, "excluded": {}, "fetched_at": None, "newest_year": None}
+
+        with PRICES_PATH.open(encoding="utf-8") as fh:
+            payload = json.load(fh)
+
+    reliable, excluded, newest = split_reliable(payload.get("countries", []))
 
     logger.info("loaded rice prices: %d reliable, %d excluded", 
                 len(reliable), len(excluded)
@@ -114,6 +125,9 @@ def load_prices() -> dict:
         "fetched_at": payload.get("fetched_at"),
         "newest_year": newest,
     }
+
+
+content_store.on_change(load_prices.cache_clear)
 
 
 def _find(country: str, 

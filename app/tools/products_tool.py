@@ -10,6 +10,7 @@ from typing import Literal
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 
+from app.db import content_store
 from app.core.config import REPO_ROOT
 """Agrochemical product lookup over the scraped distributor catalogue."""
 
@@ -50,6 +51,13 @@ def _fold(text: str | None) -> str:
 
 @lru_cache
 def load_products() -> list[dict]:
+
+    stored = content_store.products()
+
+    if stored is not None:
+
+        logger.info("loaded %d agrochemical products from the content store", len(stored))
+        return stored
     
     if not PRODUCTS_PATH.exists():
         
@@ -63,6 +71,9 @@ def load_products() -> list[dict]:
     logger.info("loaded %d agrochemical products", len(rows))
     
     return rows
+
+
+content_store.on_change(load_products.cache_clear)
 
 
 def _terms(query: str) -> list[str]:
