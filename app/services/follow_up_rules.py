@@ -61,6 +61,7 @@ AMBIGUOUS_BLAST = frozenset({"piricularia", "pyricularia", "quemazon"})
 
 
 def _fold(text: str) -> str:
+    """Fold to ASCII lowercase, spaces only, no punctuation or diacritics."""
     text = unicodedata.normalize("NFKD", text)
     text = "".join(c for c in text if not unicodedata.combining(c)).lower().replace("_", " ")
     return re.sub(r"[^a-z ]+", " ", text)
