@@ -6,6 +6,16 @@ from app.agent.state import AgentState
 
 def vision_context(state: AgentState) -> str:
     """Describe the current photo analysis, or say there isn't one."""
+    if not state.has_diagnosis and state.history_diseases:
+
+        return (
+            "No new photo was analyzed this turn. The passages below were "
+            f"retrieved for {', '.join(state.history_diseases)}, the diseases in "
+            "the farmer's most recent undisputed diagnosis on this cycle (see the "
+            "farm record). Refer to it as what the model read on that date, not "
+            "as a confirmed identification unless the farmer confirmed it."
+        )
+
     if not state.has_diagnosis:
         
         return (

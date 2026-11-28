@@ -183,6 +183,7 @@ def run_agent(
             SYSTEM_PROMPT,
             format_rule,
             vision_context(state),
+            state.farm_context,
             "Retrieved passages:",
             format_context(chunks),
         ]
@@ -256,6 +257,8 @@ def _generate_with_tools(messages: list,
                 content = f"Unknown tool {call['name']}."
                 
             else:
+                if call["name"] not in state.tools_used:
+                    state.tools_used.append(call["name"])
                 try:
                     result = func(**call["args"])
                     

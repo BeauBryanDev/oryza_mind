@@ -24,6 +24,14 @@ class AgentState:
     retrieved: list[RetrievedChunk] = field(default_factory=list)
     # Catalogue rows the product tool returned this turn, deduplicated by id.
     products: list[dict] = field(default_factory=list)
+    # Names of the tools that ran this turn, for the chat log. Never their output.
+    tools_used: list[str] = field(default_factory=list)
+    # Logged-in farmers only (Mongo_Schema.md §12.5). A record built in code,
+    # never a source: it produces no citation and grounds nothing.
+    farm_context: str | None = None
+    # Classes from a recent, undisputed diagnosis on the farmer's cycle. They
+    # steer retrieval when no photo came with this turn; they are not a photo.
+    history_diseases: list[str] = field(default_factory=list)
     answer: str | None = None
     error: str | None = None
 
@@ -39,7 +47,12 @@ class AgentState:
             
             return self.diseases
         
-        return [self.disease_name] if self.disease_name else []
+        if self.disease_name:
+
+            return [self.disease_name]
+
+        # A photo this turn always wins over the remembered diagnosis.
+        return list(self.history_diseases)
 
     @property
     def is_coinfection(self) -> bool:
