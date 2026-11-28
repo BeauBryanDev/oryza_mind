@@ -1,6 +1,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import threading
 import time
@@ -9,16 +10,41 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pymongo.errors import PyMongoError
 
 from app import __version__
+from app.db import content_store
 from app.core.config import get_settings
-from app.core.exceptions import OryzaError
+from app.db.client import close_mongo, get_db
+from app.db.indexes import ensure_indexes
+from app.core.exceptions import DatabaseUnavailableError, OryzaError
 from app.core.logging import setup_logging
+from app.core.security import check_secret
 from app.rag.vectorstore import close_client, embed_query
-from app.routers import analysis_router, chat_router, health_router, spike_router
+from app.routers import (admin_router, 
+                        analysis_router, 
+                        auth_router, 
+                        conversations_router, 
+                        cycles_router, 
+                        diagnoses_router,
+                        follow_ups_router,
+                        plots_router,
+                        chat_router, 
+                        health_router, 
+                        spike_router)
 """FastAPI application main entry file. Served at the root on port 8005."""
 
 logger = logging.getLogger(__name__)
+
+
+async def _start_mongo(interval_seconds: int) -> None:
+    """Indexes, then the content store refresh loop. Never fatal."""
+    db = get_db()
+    try:
+        await ensure_indexes(db)
+    except Exception:
+        logger.warning("mongo index setup failed; serving from the JSON files", exc_info=True)
+    await content_store.refresh_loop(db, interval_seconds)
 
 
 def _warm_encoder() -> None:
@@ -42,11 +68,23 @@ async def lifespan(app: FastAPI):
     # The encoder is warmed on a background thread instead, so the first
     # visitor does not pay the load and nginx cannot time out waiting for it.
     if settings.warmup_encoder:
-        threading.Thread(target=_warm_encoder, name="encoder-warmup", daemon=True).start()
+        threading.Thread(target=_warm_encoder, 
+                         name="encoder-warmup", daemon=True).start()
+    mongo_task: asyncio.Task | None = None
+    if settings.mongo_uri:
+        # A missing secret fails startup; a down Atlas does not.
+        check_secret("ADMIN_JWT_SECRET", settings.admin_jwt_secret)
+        check_secret("FARMER_JWT_SECRET", settings.farmer_jwt_secret)
+        if settings.admin_jwt_secret == settings.farmer_jwt_secret:
+            raise RuntimeError("ADMIN_JWT_SECRET and FARMER_JWT_SECRET must differ")
+        mongo_task = asyncio.create_task(_start_mongo(settings.content_refresh_seconds))
     try:
         yield
         
     finally:
+        if mongo_task is not None:
+            mongo_task.cancel()
+        await close_mongo()
         close_client()
         logger.info("shutdown complete")
 
@@ -64,6 +102,9 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # Logged-in vision runs return the new diagnosis id here; the browser
+    # hides any response header CORS does not expose.
+    expose_headers=["X-Diagnosis-Id", "X-Conversation-Id"],
 )
 
 
@@ -73,6 +114,15 @@ async def oryza_error_handler(request: Request, exc: OryzaError) -> JSONResponse
     logger.warning("%s on %s: %s", exc.code, request.url.path, exc.message)
     
     return JSONResponse(status_code=exc.status_code, content=exc.to_payload())
+
+
+@app.exception_handler(PyMongoError)
+async def mongo_error_handler(request: Request, exc: PyMongoError) -> JSONResponse:
+
+    logger.warning("mongo error on %s: %s", request.url.path, type(exc).__name__)
+    err = DatabaseUnavailableError()
+
+    return JSONResponse(status_code=err.status_code, content=err.to_payload())
 
 
 @app.exception_handler(Exception)
@@ -90,3 +140,12 @@ app.include_router(health_router)
 app.include_router(analysis_router)
 app.include_router(spike_router)
 app.include_router(chat_router)
+
+if get_settings().mongo_uri: #  On the way v3 migration 
+    app.include_router(admin_router)
+    app.include_router(auth_router)
+    app.include_router(plots_router)
+    app.include_router(cycles_router)
+    app.include_router(diagnoses_router)
+    app.include_router(follow_ups_router)
+    app.include_router(conversations_router)

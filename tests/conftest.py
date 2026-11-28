@@ -12,6 +12,10 @@ os.environ.setdefault("WEAVIATE_URL", "http://localhost:8080")
 os.environ.setdefault("WEAVIATE_API_KEY", "test-key")
 # Keeps the startup warm-up from downloading e5 in the offline suite.
 os.environ.setdefault("WARMUP_ENCODER", "false")
+# Empty, not a dummy URI: the suite never opens a Mongo connection, and an
+# empty value beats a real MONGO_URL in .env. Tests fake the database seam.
+for _key in ("MONGO_URI", "MONGO_URL", "MONGODB_URI", "MONGODB_URL"):
+    os.environ[_key] = ""
 
 from app.core.config import get_settings
 

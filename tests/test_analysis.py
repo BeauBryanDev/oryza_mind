@@ -73,7 +73,6 @@ def test_image_count_limits():
         analyze([(b"a", None)] * 4)
 
 
-@pytest.mark.xfail(reason="known defect: overall divides by total pixels across all images")
 def test_a_healthy_photo_does_not_dilute_severity(monkeypatch):
     diseased = _analysis(0, [_detection("Sheath_Blight", 0.9)], [_mask((100, 100), (0, 40, 0, 40))])
     clean = _analysis(1, [], [])
