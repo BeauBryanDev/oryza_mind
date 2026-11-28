@@ -8,6 +8,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app import __version__
 # load vision model, spike model and weaviate client
+from app.db import client as mongo
 from app.core.load_spike_model import is_spike_model_available
 from app.core.load_tabular_models import ( is_crop_model_available,
                                           is_fertilizer_model_available,
@@ -40,6 +41,7 @@ async def health() -> HealthResponse:
     fertilizer_model_loaded = await run_in_threadpool(is_fertilizer_model_available)
     crop_model_loaded = await run_in_threadpool(is_crop_model_available)
     plant_health_model_loaded = await run_in_threadpool(is_plant_health_model_available)
+    mongo_ready = await mongo.ping()
 
     return HealthResponse(
         status="ok" if (model_loaded and weaviate_ready) else "degraded",
@@ -50,4 +52,5 @@ async def health() -> HealthResponse:
         fertilizer_model_loaded=fertilizer_model_loaded,
         crop_model_loaded=crop_model_loaded,
         plant_health_model_loaded=plant_health_model_loaded,
+        mongo_ready=mongo_ready,
     )

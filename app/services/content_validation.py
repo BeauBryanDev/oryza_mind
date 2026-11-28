@@ -33,10 +33,13 @@ def _has_conditions(note: object) -> bool:
     return bool(note.split(USAGE_CONDITIONS, 1)[1].strip(" :\n\t"))
 
 
-def _fedearroz_common(dataset_id: str, payload: dict) -> None:
+def _fedearroz_common(dataset_id: str,
+                      payload: dict
+                      ) -> None:
     unit = str(payload.get("unit", ""))
     # COP and USD/tonne live in separate datasets and are never merged.
     _require("USD" not in unit.upper(), f"{dataset_id} is FEDEARROZ data; unit {unit!r} must not be USD")
+    
     if dataset_id in NEEDS_CONDITIONS:
         _require(_has_conditions(payload.get("note")),
                  f"{dataset_id} must carry the FEDEARROZ {USAGE_CONDITIONS} text in 'note'")
@@ -44,10 +47,12 @@ def _fedearroz_common(dataset_id: str, payload: dict) -> None:
 
 def _latest_year_with_values(by_year: dict[str, dict]) -> int | None:
     years = [int(y) for y, values in by_year.items() if values and any(v is not None for v in values.values())]
+    
     return max(years, default=None)
 
 
 def _validate_prices(payload: dict) -> dict:
+    
     series = payload.get("series")
     _require(isinstance(series, dict) and bool(series), "fedearroz_prices needs a non-empty 'series'")
     _require("COP" in str(payload.get("unit", "")), "fedearroz_prices unit must be COP")
@@ -134,8 +139,11 @@ assert set(VALIDATORS) == set(DATASET_IDS)
 
 
 def validate_dataset(dataset_id: str, payload: object) -> dict:
+    
     _require(dataset_id in VALIDATORS, f"unknown dataset {dataset_id!r}")
     _require(isinstance(payload, dict) and bool(payload), "payload must be a non-empty JSON object")
+    
     if dataset_id.startswith("fedearroz_"):
         _fedearroz_common(dataset_id, payload)
+        
     return VALIDATORS[dataset_id](payload)

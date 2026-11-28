@@ -51,3 +51,19 @@ async def collect_images(request: Request, max_images: int) -> list[tuple[bytes,
         images.append((data, upload.filename))
         
     return images
+
+
+async def form_text(request: Request, 
+                    field: str, 
+                    max_length: int = 64
+                    ) -> str | None:
+    """An optional short text field from the same form. Starlette caches the parse."""
+    form = await request.form()
+    value = form.get(field)
+    
+    if not isinstance(value, str):
+        return None
+    
+    value = value.strip()
+    
+    return value[:max_length] or None
