@@ -13,7 +13,7 @@ from app.services import follow_up_rules
 from app.schemas.benchmark import CostBenchmark
 from app.schemas.common import CamelModel
 from app.services.cost_benchmark import compare
-"""Productive cycles: one Cartilla booklet per lot per semester (Mongo_Schema.md §3)."""
+"""Productive cycles: one Cartilla booklet per lot per semester."""
 
 router = APIRouter(prefix="/cycles", tags=["cycles"])
 
