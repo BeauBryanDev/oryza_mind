@@ -4,6 +4,10 @@ import { useWeather } from '../hooks/useWeather';
 import { formatClock, formatDate } from '../utils/formatters';
 import { APP_BRAND, SPIKE_MODEL_LABEL, VISION_MODEL_LABEL } from '../utils/constants';
 import riceLeafIcon from '../assets/rice_leaf_icon.svg';
+import loginIcon from '../assets/login.png';
+import userIcon from '../assets/user.svg';
+import { useAuthStore } from '../stores/authStore';
+import { hrefFor } from '../hooks/useHashRoute';
 
 
 // Backend Icons
@@ -102,7 +106,9 @@ export default function Header() {
                 className="h-[37px] w-auto object-contain drop-shadow-[0_0_8px_rgba(140,255,77,0.4)]"
               />
             </a>
-            
+            {/* In the brand cluster: the right side of this row overflows on
+                narrower desktops, and the button must never be the part cut off. */}
+            <FarmLoginButton />
           </div>
 
           <div className="flex-1" />
@@ -202,6 +208,8 @@ export default function Header() {
           {/* Spacer pushes weather to the right */}
           <div className="flex-1" />
 
+          <FarmLoginButton small />
+
           {/* Weather compact */}
           {weather && (
             <div className="flex items-center gap-2 text-rg-muted font-hud text-xs tracking-[0.15em]">
@@ -221,6 +229,41 @@ export default function Header() {
       </div>
 
     </header>
+  );
+}
+
+// Entry to the farmer area: INGRESAR (login.png) for visitors, the farmer's
+// name with user.svg once logged in.
+function FarmLoginButton({ small = false }: { small?: boolean }) {
+  const farmer = useAuthStore((s) => s.farmer);
+
+  if (farmer) {
+    return (
+      <a
+        href={hrefFor({ name: 'farm' })}
+        title="Mi finca"
+        aria-label={`Mi finca de ${farmer.firstName}`}
+        className={`hud-panel shrink-0 flex items-center gap-2 transition hover:border-rg-neon/80 ${small ? 'px-2 py-1 min-h-[36px]' : 'px-3 py-2'}`}
+      >
+        <img src={userIcon} alt="" width={small ? 24 : 34} height={small ? 24 : 34}
+          className="drop-shadow-[0_0_8px_rgba(140,255,77,0.4)]" />
+        <span className={`font-hud tracking-wide text-rg-text ${small ? 'text-sm' : 'hidden 2xl:inline text-base'}`}>{farmer.firstName}</span>
+      </a>
+    );
+  }
+
+  return (
+    <a
+      href={hrefFor({ name: 'login' })}
+      title="Ingresar a Mi finca"
+      aria-label="Ingresar a Mi finca"
+      className={`hud-panel shrink-0 flex items-center gap-2 transition hover:border-rg-neon/80 ${small ? 'px-2 py-1 min-h-[36px]' : 'px-3 py-2'}`}
+    >
+      <img src={loginIcon} alt="" width={small ? 24 : 34} height={small ? 24 : 34}
+        className="drop-shadow-[0_0_8px_rgba(140,255,77,0.4)]" />
+      {/* Desktop shows the label only on wide screens, so the status pills keep their room. */}
+      <span className={`font-display tracking-widest neon-text-green ${small ? 'text-xs' : 'hidden 2xl:inline text-sm'}`}>INGRESAR</span>
+    </a>
   );
 }
 
