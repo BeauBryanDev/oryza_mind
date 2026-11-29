@@ -50,21 +50,26 @@ function FarmHeader() {
 }
 
 const NAV: { key: string; label: string; route: Route; icon: ReactNode }[] = [
+  
   { key: 'farm', 
     label: 'LOTES', 
     route: { name: 'farm' }, 
-    icon: <IconImg src={riceIcon} alt="" size={22} /> },
+    icon: <IconImg src={riceIcon} alt="" size={22} /> 
+  },
   { key: 'home', 
     label: 'ESCANEAR', 
     route: { name: 'home' },
     icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
       <path d="M4 8V5a1 1 0 0 1 1-1h3"/><path d="M16 4h3a1 1 0 0 1 1 1v3"/><path d="M20 16v3a1 1 0 0 1-1 1h-3"/>
-      <path d="M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg> },
+      <path d="M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg> 
+  },
   { key: 'chat', label: 'CHAT', route: { name: 'home' },
-    icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 5h16v11H8l-4 4z"/></svg> },
+    icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 5h16v11H8l-4 4z"/></svg> 
+  },
   { key: 'profile', label: 'PERFIL', 
     route: { name: 'profile' }, 
-    icon: <IconImg src={userIcon} alt="" size={22} /> },
+    icon: <IconImg src={userIcon} alt="" size={22} /> 
+  },
 ];
 
 function FarmBottomNav({ active }: { active: string }) {
