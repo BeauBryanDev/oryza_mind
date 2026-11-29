@@ -286,3 +286,22 @@ body::after {
   box-shadow: 0 0 0 3px rgba(140, 255, 77, 0.15);
 }
 .rg-input::placeholder { color: rgba(127, 175, 120, 0.7); }
+
+/* Farmer area. Bigger touch targets and readable body text: these screens are
+   used on a phone, in the field, often in bright light. */
+.farm-field {
+  min-height: 48px;
+  padding: 0.6rem 0.85rem;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 1rem;
+  width: 100%;
+}
+.farm-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-family: 'Rajdhani', 'Space Grotesk', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #7FAF78;
+}

@@ -24,6 +24,9 @@ export default defineConfig({
         target: "http://localhost:8005",
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/api/, ""),
+        // The refresh cookie is Path=/auth on the backend; behind this proxy
+        // the browser sees /api/auth, and would never send it back otherwise.
+        cookiePathRewrite: { "/auth": "/api/auth" },
       },
     },
   },

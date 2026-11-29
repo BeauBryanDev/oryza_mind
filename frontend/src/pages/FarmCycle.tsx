@@ -3,9 +3,14 @@ import { useFarmData } from '../hooks/useFarmData';
 import { hashParam, hrefFor } from '../hooks/useHashRoute';
 import type { Application, ProductiveCycle } from '../types/farm';
 import {
-  CARTILLA_SECTIONS, CHECKLIST_LABELS, PHYTO_LABELS, SYSTEM_LABELS, type CartillaSectionKey,
+  CARTILLA_SECTIONS, 
+  CHECKLIST_LABELS, 
+  PHYTO_LABELS, 
+  SYSTEM_LABELS, 
+  type CartillaSectionKey,
 } from '../utils/farmLabels';
-import { daysSince, formatCop, formatDateEs, formatNumberEs } from '../utils/formatters';
+import { daysSince, formatCop, 
+          formatDateEs, formatNumberEs } from '../utils/formatters';
 import { cn } from '../utils/cn';
 import { FarmShell } from '../components/farm/FarmShell';
 import { StatusChip } from '../components/farm/cards';
@@ -57,7 +62,7 @@ function Applications({ items, area, phyto }: { items: Application[]; area: numb
             <CostLineTable lines={a.products} area={area} conceptLabel="Producto" unitHint="bulto/ha, kg/ha, l/ha" addLabel="Agregar producto" />
             {phyto && (
               <p className="text-sm text-rg-muted">
-                La dosis que anotas es tu registro. OryzaMind no la usa como recomendación: la dosis correcta está en la etiqueta del producto.
+                La dosis que anotas es tu registro. Oryza  no la usa como recomendación: la dosis correcta está en la etiqueta del producto.
               </p>
             )}
             <SubHeading>Costo de aplicación</SubHeading>
@@ -233,7 +238,8 @@ export default function FarmCycle({ id }: { id: string }) {
             </button>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div><div className="font-hud text-sm text-rg-muted">Lote</div><div className="text-base text-rg-text">{plot?.lotName} · {formatNumberEs(cycle.info.areaHectares)} ha</div></div>
+            <div><div className="font-hud text-sm text-rg-muted">Lote</div>
+            <div className="text-base text-rg-text">{plot?.lotName} · {formatNumberEs(cycle.info.areaHectares)} ha</div></div>
             <div><div className="font-hud text-sm text-rg-muted">Variedad</div><div className="text-base text-rg-text">{cycle.sowing.variety ?? '—'}</div></div>
             <div><div className="font-hud text-sm text-rg-muted">Días de siembra</div><div className="font-display text-xl tabular-nums neon-text-green">{das ?? '—'}</div></div>
             <div><div className="font-hud text-sm text-rg-muted">Costo total del lote</div><div className="font-display text-base tabular-nums text-rg-text">{formatCop(cycle.totals.totalLotCostCop)}</div></div>
