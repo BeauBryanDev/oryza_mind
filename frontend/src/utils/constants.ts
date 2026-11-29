@@ -6,7 +6,7 @@ export const ACCEPTED_FORMATS = ['image/jpeg', 'image/jpg', 'image/png', 'image/
 
 // Vite inlines this at build time, so a missing value ships silently. In a
 // production build that means a bundle pointing at nothing, discovered only
-// when a farmer uploads a photo -- so fail at load instead.
+// when a farmer uploads a photo --> so  it failss at load instead.
 const envBaseUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;
 
 if (import.meta.env.PROD && !envBaseUrl) {
