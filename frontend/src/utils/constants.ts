@@ -62,3 +62,13 @@ export function diseaseLabel(name: string): string {
 export function severityLabel(level: SeverityLevel): string {
   return SEVERITY_LABELS[level] ?? level;
 }
+
+// Farmer area preview: the screens render a labelled sample farm without a
+// login while the auth wiring is not done. Always on in dev; a production
+// build shows it only when VITE_FARM_PREVIEW=true is set explicitly.
+export const FARM_PREVIEW: boolean =
+  import.meta.env.DEV || import.meta.env.VITE_FARM_PREVIEW === 'true';
+
+// Must equal consent_policy_version in app/core/config.py. The backend refuses
+// a sign-up quoting any other version, so the farmer re-reads a changed policy.
+export const CONSENT_POLICY_VERSION = '2026-11-v1';
