@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import { useFarmData } from '../hooks/useFarmData';
-import { hrefFor } from '../hooks/useHashRoute';
+import { hrefFor, navigate } from '../hooks/useHashRoute';
+import { useFarmStore } from '../stores/farmStore';
+import PlotForm from '../components/farm/PlotForm';
 import { formatDateEs } from '../utils/formatters';
 import { FarmShell } from '../components/farm/FarmShell';
 import { CycleCard, FollowUpList, PlotCard } from '../components/farm/cards';
@@ -14,14 +17,24 @@ import oryzaChat from '../assets/oryza_chat.svg';
 const DESKTOP_COLUMNS = 'minmax(280px, 1fr) minmax(0, 1.3fr) minmax(0, 1.2fr)';
 
 export default function FarmWorkspace() {
-  const { farmer, plots, cycles, diagnoses, followUps, conversations, loading, error, reload } = useFarmData();
+  const { farmer, plots, cycles, diagnoses, followUps, conversations, loading, error, reload, live } = useFarmData();
+  const createPlot = useFarmStore((s) => s.createPlot);
+  const [adding, setAdding] = useState(false);
   const active = cycles.filter((c) => c.status !== 'closed');
   const lotName = (plotId: string) => plots.find((p) => p.id === plotId)?.lotName;
   const due = followUps.filter((f) => f.isDue).length;
 
   const lots = (
     <Panel title="MIS LOTES" icon={<IconImg src={riceIcon} alt="" size={32} />}>
-      {plots.length === 0 ? (
+      {adding && (
+        <PlotForm live={live} onCancel={() => setAdding(false)}
+          onSubmit={async (body) => {
+            // The lot page is where its first sowing is created.
+            const plot = await createPlot(body);
+            navigate({ name: 'plot', id: plot.id });
+          }} />
+      )}
+      {plots.length === 0 && !adding ? (
         <EmptyState icon={<IconImg src={riceIcon} alt="" size={72} />} title="AÚN NO TIENES LOTES"
           text="Agrega tu primer lote con el nombre de la finca y su área en hectáreas." />
       ) : (
@@ -32,7 +45,7 @@ export default function FarmWorkspace() {
           })}
         </div>
       )}
-      <AddButton label="Agregar lote" className="self-start" />
+      {!adding && <AddButton label="Agregar lote" className="self-start" onClick={() => setAdding(true)} />}
     </Panel>
   );
 
