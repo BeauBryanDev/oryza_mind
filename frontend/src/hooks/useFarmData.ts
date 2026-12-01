@@ -1,16 +1,19 @@
+import { useEffect } from 'react';
 import { useAuthStore } from '../stores/authStore';
-import type { Collaborator, Conversation, 
-              CostBenchmark, Diagnosis, 
-              Farmer, FollowUp, 
+import { useFarmStore, type DetailStatus } from '../stores/farmStore';
+import { toSummary } from '../types/farm';
+import type { Collaborator, Conversation,
+              CostBenchmark, CycleSummary, Diagnosis,
+              Farmer, FollowUp,
               Plot, ProductiveCycle } from '../types/farm';
 import {
-  SAMPLE_BENCHMARK, 
-  SAMPLE_COLLABORATORS, 
-  SAMPLE_CONVERSATIONS, 
+  SAMPLE_BENCHMARK,
+  SAMPLE_COLLABORATORS,
+  SAMPLE_CONVERSATIONS,
   SAMPLE_CYCLES,
-  SAMPLE_DIAGNOSES, 
-  SAMPLE_FARMER, 
-  SAMPLE_FOLLOW_UPS, 
+  SAMPLE_DIAGNOSES,
+  SAMPLE_FARMER,
+  SAMPLE_FOLLOW_UPS,
   SAMPLE_PLOTS,
 } from '../utils/farmSample';
 
@@ -18,9 +21,13 @@ import {
 export interface FarmData {
   // True when this is a real farmer's account, false for the preview sample.
   live: boolean;
+  // True until the first load lands, so pages do not flash an empty state.
+  loading: boolean;
+  error: string | null;
+  reload: () => void;
   farmer: Farmer;
   plots: Plot[];
-  cycles: ProductiveCycle[];
+  cycles: CycleSummary[];
   diagnoses: Diagnosis[];
   followUps: FollowUp[];
   collaborators: Collaborator[];
@@ -28,33 +35,72 @@ export interface FarmData {
   benchmarkFor: (cycleId: string) => CostBenchmark | null;
 }
 
-// A logged-in farmer never sees sample data, not even mixed in: their own
-// account with empty lists until phase 3 loads lots and cycles from the API.
+const SAMPLE_SUMMARIES = SAMPLE_CYCLES.map(toSummary);
+const noop = () => {};
+
+// A logged-in farmer never sees sample data, not even mixed in. Diagnoses,
+// follow-ups, conversations and the benchmark stay empty until phases 4-5.
 export function useFarmData(): FarmData {
   const farmer = useAuthStore((s) => s.farmer);
+  const { status, error, plots, cycles, collaborators, load } = useFarmStore();
+
+  useEffect(() => {
+    if (farmer && status === 'idle') void load();
+  }, [farmer, status, load]);
 
   if (farmer) {
     return {
-      live: true, 
-      farmer, plots: [], 
-      cycles: [],
-      diagnoses: [], 
+      live: true,
+      loading: status === 'idle' || status === 'loading',
+      error,
+      reload: () => void load(),
+      farmer,
+      plots,
+      cycles,
+      diagnoses: [],
       followUps: [],
-      collaborators: [], 
-      conversations: [], 
+      collaborators,
+      conversations: [],
       benchmarkFor: () => null,
     };
   }
 
   return {
     live: false,
+    loading: false,
+    error: null,
+    reload: noop,
     farmer: SAMPLE_FARMER,
     plots: SAMPLE_PLOTS,
-    cycles: SAMPLE_CYCLES,
+    cycles: SAMPLE_SUMMARIES,
     diagnoses: SAMPLE_DIAGNOSES,
     followUps: SAMPLE_FOLLOW_UPS,
     collaborators: SAMPLE_COLLABORATORS,
     conversations: SAMPLE_CONVERSATIONS,
     benchmarkFor: (cycleId: string) => (SAMPLE_BENCHMARK.cycleId === cycleId ? SAMPLE_BENCHMARK : null),
   };
+}
+
+export interface CycleDetail {
+  cycle: ProductiveCycle | null;
+  status: DetailStatus;
+  reload: () => void;
+}
+
+// The full booklet for the cycle page. Lists only carry summaries.
+export function useCycleDetail(id: string): CycleDetail {
+  const farmer = useAuthStore((s) => s.farmer);
+  const cycle = useFarmStore((s) => s.details[id]) ?? null;
+  const status = useFarmStore((s) => s.detailStatus[id]);
+  const loadCycle = useFarmStore((s) => s.loadCycle);
+
+  useEffect(() => {
+    if (farmer && !status) void loadCycle(id);
+  }, [farmer, id, status, loadCycle]);
+
+  if (!farmer) {
+    const sample = SAMPLE_CYCLES.find((c) => c.id === id) ?? null;
+    return { cycle: sample, status: sample ? 'ready' : 'missing', reload: noop };
+  }
+  return { cycle, status: status ?? 'loading', reload: () => void loadCycle(id) };
 }
