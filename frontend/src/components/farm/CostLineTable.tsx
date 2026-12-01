@@ -1,9 +1,8 @@
-import { useState } from 'react';
 import type { CostLine } from '../../types/farm';
 import { formatCop, formatDateEs } from '../../utils/formatters';
 import { AddButton } from './ui';
 
-// Mirrors the server's §3.0 rule for display while typing. The server
+// Same as Server's rule for display while typing. The server
 // recomputes on save and its numbers win; this never gets sent.
 function previewTotals(l: CostLine, area: number): { perHa: number | null; perLot: number } {
   if (l.mode === 'rate') {
@@ -15,8 +14,8 @@ function previewTotals(l: CostLine, area: number): { perHa: number | null; perLo
   return { perHa: l.amountPerHaCop ?? lot / area, perLot: lot };
 }
 
-// Accepts "1,5" and "1.5": Colombian keyboards type a decimal comma.
-function parseNum(text: string): number | null {
+// Quantities: accepts "1,5" and "1.5", since Colombian keyboards type a decimal comma.
+export function parseNum(text: string): number | null {
   const raw = text.trim();
   // With a comma present, dots are thousands separators ("1.500,5").
   const t = raw.includes(',') ? raw.replace(/\./g, '').replace(',', '.') : raw;
@@ -25,18 +24,65 @@ function parseNum(text: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+// Pesos are whole numbers, so every dot or comma is a thousands separator:
+// "150.000" is 150000, where parseNum would read 150 (fixed).
+export function parseCop(text: string): number | null {
+  const digits = text.replace(/[^\d]/g, '');
+  return digits ? Number(digits) : null;
+}
+
+// A required or optional select on the row, for the line kinds that carry one.
+export interface LineChoice {
+  field: 'method' | 'chargeType' | 'labourType';
+  label: string;
+  options: Record<string, string>;
+  required?: boolean;
+}
+
+export interface LineRules {
+  mode?: 'rate' | 'flat';
+  // Section 6 and other expenses have no per-hectare column; harvest enters both quantities.
+  lotOnly?: boolean;
+  perLotQuantity?: boolean;
+  choice?: LineChoice;
+}
+
+// The server's validators (app/models/cycle.py), checked before sending so
+// the farmer sees which row is wrong instead of a generic 422.
+export function lineProblem(l: CostLine, rules: LineRules): string | null {
+  if (!l.concept.trim()) return 'Falta el concepto.';
+  const c = rules.choice;
+  if (c?.required && !l[c.field]) return `Elige ${c.label.toLowerCase()}.`;
+  const nums = [l.quantityPerHa, l.quantityPerLot, l.unitValueCop, l.amountPerHaCop, l.amountPerLotCop];
+  if (nums.some((n) => n != null && n < 0)) return 'Los valores no pueden ser negativos.';
+  if (l.mode === 'rate') {
+    if (l.unitValueCop == null) return 'Falta el valor unitario.';
+    if (rules.lotOnly) return l.quantityPerLot == null ? 'Falta la cantidad en el lote.' : null;
+    if (rules.perLotQuantity) {
+      return l.quantityPerHa == null || l.quantityPerLot == null
+        ? 'Faltan la cantidad por hectárea y la del lote.' : null;
+    }
+    return l.quantityPerHa == null && l.quantityPerLot == null ? 'Falta la cantidad por hectárea.' : null;
+  }
+  if (rules.lotOnly) return l.amountPerLotCop == null ? 'Falta el valor del lote.' : null;
+  return l.amountPerHaCop == null && l.amountPerLotCop == null ? 'Falta el valor por hectárea o del lote.' : null;
+}
+
+export const countProblems = (lines: CostLine[], rules: LineRules) =>
+  lines.filter((l) => lineProblem(l, rules) !== null).length;
+
 function blank(mode: 'rate' | 'flat'): CostLine {
   return {
-    lineId: `new-${Math.random().toString(36).slice(2, 9)}`, 
-    date: null, 
+    lineId: `new-${Math.random().toString(36).slice(2, 9)}`,
+    date: null,
     concept: '',
     mode, unit: null,
-    quantityPerHa: null, 
-    quantityPerLot: null, 
-    unitValueCop: null, 
-    amountPerHaCop: null, 
+    quantityPerHa: null,
+    quantityPerLot: null,
+    unitValueCop: null,
+    amountPerHaCop: null,
     amountPerLotCop: null,
-    totalPerHaCop: null, 
+    totalPerHaCop: null,
     totalPerLotCop: 0,
     note: null,
   };
@@ -44,41 +90,41 @@ function blank(mode: 'rate' | 'flat'): CostLine {
 
 export interface CostLineTableProps {
   lines: CostLine[];
+  onChange: (lines: CostLine[]) => void;
   area: number;
-  mode?: 'rate' | 'flat';
+  rules?: LineRules;
   conceptLabel?: string;
   unitHint?: string;
-  // Section 6 has no per-hectare column; harvest enters both quantities.
-  perLotQuantity?: boolean;
-  lotOnly?: boolean;
   addLabel?: string;
+  // Set after a save attempt, so a half-typed row is not flagged while typing.
+  showErrors?: boolean;
 }
 
 export default function CostLineTable({
-  lines, area, mode = 'rate', 
+  lines, onChange, area, rules = {},
   conceptLabel = 'Labor / producto',
-  unitHint, perLotQuantity, 
-  lotOnly, addLabel = 'Agregar fila',
+  unitHint, addLabel = 'Agregar fila', showErrors,
 }: CostLineTableProps) {
-
-  const [rows, setRows] = useState<CostLine[]>(lines);
+  const { mode = 'rate', lotOnly, perLotQuantity, choice } = rules;
 
   const update = (id: string, patch: Partial<CostLine>) =>
-    setRows((rs) => rs.map((r) => (r.lineId === id ? { ...r, ...patch } : r)));
-  const remove = (id: string) => setRows((rs) => rs.filter((r) => r.lineId !== id));
+    onChange(lines.map((r) => (r.lineId === id ? { ...r, ...patch } : r)));
+  const remove = (id: string) => onChange(lines.filter((r) => r.lineId !== id));
 
-  const sumLot = rows.reduce((a, r) => a + previewTotals(r, area).perLot, 0);
+  const sumLot = lines.reduce((a, r) => a + previewTotals(r, area).perLot, 0);
 
   return (
     <div className="flex flex-col gap-3">
-      {rows.length === 0 && (
+      {lines.length === 0 && (
         <p className="text-base text-rg-muted">Todavía no hay filas en esta sección.</p>
       )}
 
-      {rows.map((r, i) => {
+      {lines.map((r, i) => {
         const t = previewTotals(r, area);
+        const problem = showErrors ? lineProblem(r, rules) : null;
         return (
-          <article key={r.lineId} className="hud-panel p-3 sm:p-4 flex flex-col gap-3 fade-in">
+          <article key={r.lineId}
+            className={`hud-panel p-3 sm:p-4 flex flex-col gap-3 fade-in ${problem ? '!border-[#FF5A47]/70' : ''}`}>
             <div className="flex items-center gap-2">
               <span className="chip">FILA {i + 1}</span>
               <span className="text-sm text-rg-muted">{formatDateEs(r.date)}</span>
@@ -92,10 +138,12 @@ export default function CostLineTable({
               </button>
             </div>
 
+            {problem && <p role="alert" className="text-base text-[#FF5A47]">{problem}</p>}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
               <label className="sm:col-span-2">
                 <span className="farm-label">{conceptLabel}</span>
-                <input className="rg-input farm-field" value={r.concept} placeholder="Ej: Rastreada"
+                <input className="rg-input farm-field" value={r.concept} placeholder="Ej: Rastreada" maxLength={200}
                   onChange={(e) => update(r.lineId, { concept: e.target.value })} />
               </label>
               <label>
@@ -105,9 +153,20 @@ export default function CostLineTable({
               </label>
               <label>
                 <span className="farm-label">Unidad</span>
-                <input className="rg-input farm-field" value={r.unit ?? ''} placeholder={unitHint ?? 'jornal, kg, pase…'}
+                <input className="rg-input farm-field" value={r.unit ?? ''} placeholder={unitHint ?? 'jornal, kg, pase…'} maxLength={40}
                   onChange={(e) => update(r.lineId, { unit: e.target.value || null })} />
               </label>
+
+              {choice && (
+                <label>
+                  <span className="farm-label">{choice.label}{choice.required ? '' : ' (opcional)'}</span>
+                  <select className="rg-input farm-field" value={r[choice.field] ?? ''}
+                    onChange={(e) => update(r.lineId, { [choice.field]: e.target.value || null })}>
+                    <option value="">{choice.required ? 'Elige…' : '—'}</option>
+                    {Object.entries(choice.options).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                </label>
+              )}
 
               {r.mode === 'rate' ? (
                 <>
@@ -131,7 +190,7 @@ export default function CostLineTable({
                     <span className="farm-label">Valor unitario (COP)</span>
                     <input inputMode="numeric" className="rg-input farm-field tabular-nums"
                       defaultValue={r.unitValueCop ?? ''} placeholder="0"
-                      onChange={(e) => update(r.lineId, { unitValueCop: parseNum(e.target.value) })} />
+                      onChange={(e) => update(r.lineId, { unitValueCop: parseCop(e.target.value) })} />
                   </label>
                 </>
               ) : (
@@ -141,7 +200,7 @@ export default function CostLineTable({
                       <span className="farm-label">Valor por hectárea (COP)</span>
                       <input inputMode="numeric" className="rg-input farm-field tabular-nums"
                         defaultValue={r.amountPerHaCop ?? ''} placeholder="0"
-                        onChange={(e) => update(r.lineId, { amountPerHaCop: parseNum(e.target.value), 
+                        onChange={(e) => update(r.lineId, { amountPerHaCop: parseCop(e.target.value),
                         amountPerLotCop: null })} />
                     </label>
                   )}
@@ -149,7 +208,7 @@ export default function CostLineTable({
                     <span className="farm-label">Valor del lote (COP)</span>
                     <input inputMode="numeric" className="rg-input farm-field tabular-nums"
                       defaultValue={r.amountPerLotCop ?? ''} placeholder="0"
-                      onChange={(e) => update(r.lineId, { amountPerLotCop: parseNum(e.target.value), 
+                      onChange={(e) => update(r.lineId, { amountPerLotCop: parseCop(e.target.value),
                       amountPerHaCop: null })} />
                   </label>
                 </>
@@ -173,7 +232,7 @@ export default function CostLineTable({
       })}
 
       <div className="flex flex-wrap items-center gap-3">
-        <AddButton label={addLabel} onClick={() => setRows((rs) => [...rs, blank(mode)])} />
+        <AddButton label={addLabel} onClick={() => onChange([...lines, blank(mode)])} />
         <div className="flex-1" />
         <div className="text-right">
           <div className="font-hud text-sm text-rg-muted">Total de la sección (lote)</div>

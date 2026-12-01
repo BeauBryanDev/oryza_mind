@@ -124,22 +124,10 @@ export function FarmShell({ active, children }: { active: string; children: Reac
     <div className="relative z-10 h-dvh flex flex-col overflow-hidden">
       <div className="w-full flex-1 min-h-0 flex flex-col gap-2 lg:gap-4 px-2 sm:px-4 lg:px-14 xl:px-20 py-2 lg:py-6 overflow-hidden">
         <FarmHeader />
-        {loggedIn ? <ConnectedNotice /> : <PreviewBanner />}
+        {!loggedIn && <PreviewBanner />}
         <main className="flex-1 min-h-0 overflow-y-auto rg-scroll pb-24 lg:pb-4">{children}</main>
       </div>
       <FarmBottomNav active={active} />
-    </div>
-  );
-}
-
-// Phase 2 connects the account only; lots and cycles are saved from phase 3.
-function ConnectedNotice() {
-  return (
-    <div role="status" className="rounded-lg border border-rg-border bg-rg-panel/60 px-3 py-2 flex items-center gap-2">
-      <span className="status-dot shrink-0" />
-      <span className="text-sm sm:text-base text-rg-muted">
-        Sesión iniciada. Muy pronto podrás guardar aquí tus lotes y tu cartilla.
-      </span>
     </div>
   );
 }
