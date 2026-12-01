@@ -215,23 +215,25 @@ export interface StoredMessage {
   createdAt: string;
 }
 
-// A cycle card's data. The backend's CycleSummary has no sowing date yet;
-// phase 3 adds sowing.sowing_date to its projection.
-export interface CycleSummaryLike {
+// GET /cycles row: no line items. sowingDate is lifted from sowing.sowingDate.
+export interface CycleSummary {
   id: string;
   plotId: string;
+  version: number;
   status: CycleStatus;
   info: CycleInfo;
   totals: Totals;
   sowingDate: string | null;
 }
 
-export function toSummary(c: ProductiveCycle): CycleSummaryLike {
-  return { id: c.id, 
-    plotId: c.plotId, 
-    status: c.status, 
-    info: c.info, 
-    totals: c.totals, 
-    sowingDate: 
-    c.sowing.sowingDate };
+export function toSummary(c: ProductiveCycle): CycleSummary {
+  return {
+    id: c.id,
+    plotId: c.plotId,
+    version: c.version,
+    status: c.status,
+    info: c.info,
+    totals: c.totals,
+    sowingDate: c.sowing.sowingDate,
+  };
 }
