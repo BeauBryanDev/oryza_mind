@@ -38,11 +38,11 @@ export interface FarmData {
 const SAMPLE_SUMMARIES = SAMPLE_CYCLES.map(toSummary);
 const noop = () => {};
 
-// A logged-in farmer never sees sample data, not even mixed in. Diagnoses,
-// follow-ups, conversations and the benchmark stay empty until phases 4-5.
+// A logged-in farmer never sees sample data, not even mixed in. Follow-ups,
+// conversations and the benchmark stay empty until their own steps land.
 export function useFarmData(): FarmData {
   const farmer = useAuthStore((s) => s.farmer);
-  const { status, error, plots, cycles, collaborators, load } = useFarmStore();
+  const { status, error, plots, cycles, collaborators, diagnoses, load } = useFarmStore();
 
   useEffect(() => {
     if (farmer && status === 'idle') void load();
@@ -57,7 +57,7 @@ export function useFarmData(): FarmData {
       farmer,
       plots,
       cycles,
-      diagnoses: [],
+      diagnoses,
       followUps: [],
       collaborators,
       conversations: [],

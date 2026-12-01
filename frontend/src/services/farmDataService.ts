@@ -1,5 +1,6 @@
-import type { Collaborator, CropSystem, CycleSummary, Plot, ProductiveCycle, Semester } from '../types/farm';
-import { OryzaApiError, toApiError } from './api';
+import type { AnalysisResult, SpikeResult } from '../types';
+import type { Collaborator, CropSystem, CycleSummary, Diagnosis, Plot, ProductiveCycle, Semester } from '../types/farm';
+import { ANALYZE_TIMEOUT_MS, OryzaApiError, toApiError } from './api';
 import { farmApi, toFarmError } from './farmApi';
 
 // Every call goes through farmApi, so it carries the farmer's token and
@@ -74,5 +75,47 @@ export const createCycle = (body: CycleInput) => send<ProductiveCycle>('post', '
 // `version` is the one the farmer read; a newer save elsewhere is a 409.
 export const saveSection = (id: string, section: string, data: unknown, version: number) =>
   send<ProductiveCycle>('put', `${cycleUrl(id)}/${section}`, { version, data });
+export const listDiagnoses = () => get<Diagnosis[]>('/diagnoses');
+export const reviewDiagnosis = (id: string, farmerVerdict: 'confirmed' | 'disputed', farmerNote: string | null) =>
+  send<Diagnosis>('patch', `/diagnoses/${encodeURIComponent(id)}`, { farmerVerdict, farmerNote });
+
+export type PhotoKind = 'leaf' | 'panicle';
+
+export interface PhotoRun {
+  kind: PhotoKind;
+  leaf: AnalysisResult | null;
+  panicle: SpikeResult | null;
+  // Null when the run was served but the record could not be stored.
+  diagnosisId: string | null;
+}
+
+// The same /analyze and /spike the public app calls, but through farmApi, so
+// the token rides along and the server stores the numbers on this cycle.
+export async function runPhoto(cycleId: string, kind: PhotoKind, files: File[]): Promise<PhotoRun> {
+  const form = new FormData();
+  files.forEach((f, i) => form.append(`image_${i}`, f, f.name));
+  form.append('cycleId', cycleId);
+  try {
+    const res = await farmApi.post<AnalysisResult | SpikeResult>(kind === 'leaf' ? '/analyze' : '/spike', form,
+      { timeout: ANALYZE_TIMEOUT_MS });
+    const diagnosisId = (res.headers['x-diagnosis-id'] as string | undefined) ?? null;
+    return kind === 'leaf'
+      ? { kind, leaf: res.data as AnalysisResult, panicle: null, diagnosisId }
+      : { kind, leaf: null, panicle: res.data as SpikeResult, diagnosisId };
+  } catch (err) {
+    const e = toApiError(err);
+    // The vision errors that a farmer can act on, in Spanish.
+    const message: Record<string, string> = {
+      invalid_image: 'Una de las fotos no se pudo leer. Prueba con otra foto JPG o PNG.',
+      image_too_large: 'Una de las fotos es demasiado grande.',
+      too_many_images: 'Máximo 3 fotos por análisis.',
+      model_not_loaded: 'El modelo no está disponible ahora. Inténtalo en unos minutos.',
+      timeout: 'El análisis tardó demasiado. Inténtalo de nuevo.',
+    };
+    if (e.code && message[e.code]) throw new OryzaApiError(message[e.code], e.code, e.status);
+    throw writeError(err);
+  }
+}
+
 export const setClosed = (id: string, closed: boolean, version: number) =>
   send<ProductiveCycle>('post', `${cycleUrl(id)}/${closed ? 'close' : 'reopen'}`, { version });

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { toSummary } from '../types/farm';
-import type { Collaborator, CycleSummary, Plot, ProductiveCycle } from '../types/farm';
+import type { Collaborator, CycleSummary, Diagnosis, Plot, ProductiveCycle } from '../types/farm';
 import * as data from '../services/farmDataService';
 import { OryzaApiError } from '../services/api';
 import { useAuthStore } from './authStore';
@@ -14,6 +14,8 @@ interface FarmState {
   plots: Plot[];
   cycles: CycleSummary[];
   collaborators: Collaborator[];
+  // Newest first, every cycle, as GET /diagnoses returns them.
+  diagnoses: Diagnosis[];
   // Full booklets, fetched only when a cycle page opens.
   details: Record<string, ProductiveCycle>;
   detailStatus: Record<string, DetailStatus>;
@@ -26,6 +28,8 @@ interface FarmState {
   createCycle: (body: data.CycleInput) => Promise<ProductiveCycle>;
   saveSection: (id: string, section: string, body: unknown, version: number) => Promise<ProductiveCycle>;
   setClosed: (id: string, closed: boolean, version: number) => Promise<ProductiveCycle>;
+  runPhoto: (cycleId: string, kind: data.PhotoKind, files: File[]) => Promise<data.PhotoRun>;
+  reviewDiagnosis: (id: string, verdict: 'confirmed' | 'disputed', note: string | null) => Promise<Diagnosis>;
   reset: () => void;
 }
 
@@ -35,6 +39,7 @@ const EMPTY = {
   plots: [],
   cycles: [],
   collaborators: [],
+  diagnoses: [],
   details: {},
   detailStatus: {},
 };
@@ -71,10 +76,10 @@ export const useFarmStore = create<FarmState>()((set, get) => {
       const gen = generation;
       set({ status: 'loading', error: null });
       try {
-        const [plots, cycles, collaborators] = await Promise.all([
-          data.listPlots(), data.listCycles(), data.listCollaborators(),
+        const [plots, cycles, collaborators, diagnoses] = await Promise.all([
+          data.listPlots(), data.listCycles(), data.listCollaborators(), data.listDiagnoses(),
         ]);
-        if (gen === generation) set({ status: 'ready', plots, cycles, collaborators });
+        if (gen === generation) set({ status: 'ready', plots, cycles, collaborators, diagnoses });
       } catch (err) {
         if (gen === generation) set({ status: 'error', error: message(err) });
       }
@@ -118,6 +123,28 @@ export const useFarmStore = create<FarmState>()((set, get) => {
     setClosed: async (id, closed, version) => {
       const gen = generation;
       return putCycle(gen, await data.setClosed(id, closed, version));
+    },
+
+    runPhoto: async (cycleId, kind, files) => {
+      const gen = generation;
+      const run = await data.runPhoto(cycleId, kind, files);
+      // The stored record is numbers the server derived; re-read rather than rebuild it here.
+      if (run.diagnosisId) {
+        try {
+          const diagnoses = await data.listDiagnoses();
+          if (gen === generation) set({ diagnoses });
+        } catch {
+          // The run itself succeeded; the list catches up on the next load.
+        }
+      }
+      return run;
+    },
+
+    reviewDiagnosis: async (id, verdict, note) => {
+      const gen = generation;
+      const d = await data.reviewDiagnosis(id, verdict, note);
+      if (gen === generation) set((s) => ({ diagnoses: s.diagnoses.map((x) => (x.id === id ? d : x)) }));
+      return d;
     },
 
     reset: () => {

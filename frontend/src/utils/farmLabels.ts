@@ -51,6 +51,13 @@ export const LABOUR_TYPE_LABELS: Record<string, string> = {
   contrato: 'Contrato',
 };
 
+export const SEVERITY_LABELS_ES: Record<string, string> = {
+  LOW: 'Baja',
+  MODERATE: 'Moderada',
+  HIGH: 'Alta',
+  CRITICAL: 'Crítica',
+};
+
 export const VERDICT_LABELS: Record<Verdict, string> = {
   unreviewed: 'Lectura del modelo, sin revisar',
   confirmed: 'Confirmado por ti',
