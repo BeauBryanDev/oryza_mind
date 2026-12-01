@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import type { CostLine } from '../../types/farm';
-import { formatCop, formatDateEs } from '../../utils/formatters';
+import { formatCop, formatDateEs, formatNumberEs } from '../../utils/formatters';
 import { AddButton } from './ui';
 
 // Same as Server's rule for display while typing. The server
@@ -107,9 +108,36 @@ export default function CostLineTable({
 }: CostLineTableProps) {
   const { mode = 'rate', lotOnly, perLotQuantity, choice } = rules;
 
+  // The server's copy at mount. The section remounts after every save, so a
+  // row that differs from it, or is not in it, has not been saved yet.
+  const [saved] = useState(() => new Map(lines.map((l) => [l.lineId, JSON.stringify(l)])));
+  // Rows open as a form. Saved rows start folded; new rows start open.
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
+  // A row whose CONFIRMAR FILA found a problem, flagged before any section save.
+  const [checked, setChecked] = useState<Set<string>>(() => new Set());
+
+  const toggle = (set: Set<string>, id: string, on: boolean) => {
+    const next = new Set(set);
+    if (on) next.add(id); else next.delete(id);
+    return next;
+  };
+
   const update = (id: string, patch: Partial<CostLine>) =>
     onChange(lines.map((r) => (r.lineId === id ? { ...r, ...patch } : r)));
   const remove = (id: string) => onChange(lines.filter((r) => r.lineId !== id));
+  const add = () => {
+    const row = blank(mode);
+    setOpen((s) => toggle(s, row.lineId, true));
+    onChange([...lines, row]);
+  };
+  const confirm = (r: CostLine) => {
+    if (lineProblem(r, rules)) {
+      setChecked((s) => toggle(s, r.lineId, true));
+      return;
+    }
+    setChecked((s) => toggle(s, r.lineId, false));
+    setOpen((s) => toggle(s, r.lineId, false));
+  };
 
   const sumLot = lines.reduce((a, r) => a + previewTotals(r, area).perLot, 0);
 
@@ -121,21 +149,61 @@ export default function CostLineTable({
 
       {lines.map((r, i) => {
         const t = previewTotals(r, area);
-        const problem = showErrors ? lineProblem(r, rules) : null;
+        const issue = lineProblem(r, rules);
+        const problem = showErrors || checked.has(r.lineId) ? issue : null;
+        // A row with a problem stays open, so the farmer can see what to fix.
+        const isOpen = open.has(r.lineId) || problem !== null;
+        const unsaved = saved.get(r.lineId) !== JSON.stringify(r);
+        const status = (
+          <span className={`chip shrink-0 ${unsaved ? '!text-rg-accent !border-rg-accent/60' : 'neon-text-green'}`}>
+            {unsaved ? 'SIN GUARDAR' : 'GUARDADO'}
+          </span>
+        );
+        const removeBtn = (
+          <button type="button" onClick={() => remove(r.lineId)}
+            className="min-h-[40px] px-3 rounded-md border border-rg-border text-rg-muted hover:text-[#FF5A47] hover:border-[#FF5A47]/60 text-sm">
+            Quitar
+          </button>
+        );
+
+        if (!isOpen) {
+          const detail = r.mode === 'rate'
+            ? `${formatNumberEs(r.quantityPerLot ?? r.quantityPerHa)} ${r.unit ?? ''}${r.quantityPerLot == null ? '/ha' : ' en el lote'} × ${formatCop(r.unitValueCop)}`
+            : r.amountPerLotCop != null ? 'valor del lote' : `${formatCop(r.amountPerHaCop)}/ha`;
+          return (
+            // Phone: what it is on top, amount and actions below. Desktop: one line.
+            <article key={r.lineId} className="hud-panel px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 fade-in">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <span className="chip shrink-0">FILA {i + 1}</span>
+                <div className="min-w-0">
+                  <div className="text-base text-rg-text truncate">{r.concept}</div>
+                  <div className="text-sm text-rg-muted truncate">
+                    {r.date ? `${formatDateEs(r.date)} · ` : ''}{detail}
+                    {choice && r[choice.field] ? ` · ${choice.options[r[choice.field] as string] ?? r[choice.field]}` : ''}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 sm:gap-3">
+                <span className="font-display tabular-nums text-base neon-text-green shrink-0">{formatCop(Math.round(t.perLot))}</span>
+                {/* Saved is the normal state; on a phone only the exception is tagged. */}
+                <span className={unsaved ? 'contents' : 'hidden sm:contents'}>{status}</span>
+                <div className="flex-1 sm:hidden" />
+                <button type="button" onClick={() => setOpen((s) => toggle(s, r.lineId, true))}
+                  className="neon-btn neon-btn-ghost min-h-[40px] text-xs shrink-0 !px-3">EDITAR</button>
+                {removeBtn}
+              </div>
+            </article>
+          );
+        }
+
         return (
           <article key={r.lineId}
             className={`hud-panel p-3 sm:p-4 flex flex-col gap-3 fade-in ${problem ? '!border-[#FF5A47]/70' : ''}`}>
             <div className="flex items-center gap-2">
               <span className="chip">FILA {i + 1}</span>
-              <span className="text-sm text-rg-muted">{formatDateEs(r.date)}</span>
+              {status}
               <div className="flex-1" />
-              <button
-                type="button"
-                onClick={() => remove(r.lineId)}
-                className="min-h-[40px] px-3 rounded-md border border-rg-border text-rg-muted hover:text-[#FF5A47] hover:border-[#FF5A47]/60 text-sm"
-              >
-                Quitar
-              </button>
+              {removeBtn}
             </div>
 
             {problem && <p role="alert" className="text-base text-[#FF5A47]">{problem}</p>}
@@ -215,7 +283,7 @@ export default function CostLineTable({
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-3 border-t border-rg-border/40 pt-3">
+            <div className="flex flex-wrap items-end gap-3 border-t border-rg-border/40 pt-3">
               {!lotOnly && (
                 <div>
                   <div className="font-hud text-sm text-rg-muted">Total por hectárea · calculado</div>
@@ -226,13 +294,18 @@ export default function CostLineTable({
                 <div className="font-hud text-sm text-rg-muted">Total del lote · calculado</div>
                 <div className="font-display tabular-nums text-base neon-text-green">{formatCop(Math.round(t.perLot))}</div>
               </div>
+              <div className="flex-1" />
+              {/* Checks this row and folds it. GUARDAR SECCIÓN sends it. */}
+              <button type="button" onClick={() => confirm(r)} className="neon-btn min-h-[44px] text-xs">
+                CONFIRMAR FILA
+              </button>
             </div>
           </article>
         );
       })}
 
       <div className="flex flex-wrap items-center gap-3">
-        <AddButton label={addLabel} onClick={() => onChange([...lines, blank(mode)])} />
+        <AddButton label={addLabel} onClick={add} />
         <div className="flex-1" />
         <div className="text-right">
           <div className="font-hud text-sm text-rg-muted">Total de la sección (lote)</div>
