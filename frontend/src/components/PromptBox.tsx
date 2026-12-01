@@ -1,9 +1,16 @@
 import { useState, useRef, useEffect } from 'react';
 import { useChat } from '../hooks/useChat';
 
-export default function PromptBox() {
+// The Home chat by default. The cycle chat passes its own send and state.
+export default function PromptBox({ placeholder, onSend, sending }: {
+  placeholder?: string;
+  onSend?: (text: string) => void;
+  sending?: boolean;
+}) {
   const [text, setText] = useState('');
-  const { send, isSending } = useChat();
+  const home = useChat();
+  const send = onSend ?? home.send;
+  const isSending = sending ?? home.isSending;
   const taRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -38,8 +45,8 @@ export default function PromptBox() {
         }}
         rows={1}
         disabled={isSending}
-        placeholder="Describe your crop or ask about a disease, treatment or prevention..."
-        aria-label="Write a message"
+        placeholder={placeholder ?? 'Describe your crop or ask about a disease, treatment or prevention...'}
+        aria-label={placeholder ?? 'Write a message'}
         className="flex-1 bg-transparent resize-none outline-none text-base text-rg-text placeholder:text-rg-muted/70 py-2 max-h-40 rg-scroll"
       />
       <button

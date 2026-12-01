@@ -10,9 +10,41 @@ import { APP_BRAND, APP_NAME } from '../utils/constants';
 import riceLeafIcon from '../assets/rice_leaf_icon.svg';
 import oryzaChatIcon from '../assets/oryza_chat.svg';
 
+// Anonymous visitors read English. A logged-in farmer's chat panel is Spanish
+// (Beau, 2026-12-01); the rest of Home stays English for now.
+export const CHAT_COPY = {
+  en: {
+    title: 'CHAT WITH ORYZA-MIND',
+    you: 'You',
+    typing: `${APP_NAME} AI is typing`,
+    uploading: 'UPLOADING IMAGES...',
+    analyzing: 'ANALYZING IMAGES...',
+    footer: `${APP_NAME} can make mistakes. Always verify in the field.`,
+    empty: 'Upload rice leaf photos for a diagnosis, or ask about a disease, its treatment or prevention. Answers are drawn from agronomic references and cite their source.',
+    placeholder: 'Describe your crop or ask about a disease, treatment or prevention...',
+    newChat: '',
+    kept: '',
+    loading: '',
+  },
+  es: {
+    title: 'CHAT CON ORYZA-MIND',
+    you: 'Tú',
+    typing: `${APP_NAME} está escribiendo`,
+    uploading: 'SUBIENDO FOTOS...',
+    analyzing: 'ANALIZANDO FOTOS...',
+    footer: `${APP_NAME} puede equivocarse. Confirma siempre en el campo.`,
+    empty: 'Pregunta por una enfermedad, su manejo o prevención, o sube fotos de hojas. Las respuestas salen de fuentes agronómicas y citan de dónde vienen.',
+    placeholder: 'Pregunta por tu cultivo, una enfermedad o su manejo...',
+    newChat: 'NUEVA CONVERSACIÓN',
+    kept: 'Tus conversaciones se guardan 180 días.',
+    loading: 'Cargando tu conversación…',
+  },
+};
+export type ChatCopy = (typeof CHAT_COPY)['en'];
+
 export default function ChatPanel() {
- // this is for chat with oryza-mind type interface
-  const { messages, isTyping } = useChat();
+  const { messages, isTyping, farmer, loading, error, startNew } = useChat();
+  const t = farmer ? CHAT_COPY.es : CHAT_COPY.en;
   const scrollRef = useRef<HTMLDivElement>(null);
   const stage = useAnalysisStore((s) => s.stage);
   const progress = useAnalysisStore((s) => s.progress);
@@ -29,20 +61,25 @@ export default function ChatPanel() {
 
   return (
 
-    <section aria-label="Chat with OryzaMind" className="hud-panel hud-corners p-5 flex flex-col h-full min-h-0 overflow-hidden">
+    <section aria-label={t.title} className="hud-panel hud-corners p-5 flex flex-col h-full min-h-0 overflow-hidden">
       <span className="corner-tl" /><span className="corner-tr" /><span className="corner-bl" /><span className="corner-br" />
 
       <header className="flex items-center gap-2 mb-3">
         <span className="w-7 h-7 rounded-md border border-rg-border flex items-center justify-center">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8CFF4D" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         </span>
-        <h2 className="font-display neon-text-green tracking-widest text-base"> CHAT WITH ORYZA-MIND</h2>
+        <h2 className="font-display neon-text-green tracking-widest text-base flex-1">{t.title}</h2>
+        {farmer && messages.length > 0 && (
+          <button type="button" onClick={startNew} className="neon-btn neon-btn-ghost min-h-[36px] text-xs">{t.newChat}</button>
+        )}
       </header>
 
       <div className="h-px bg-gradient-to-r from-transparent via-rg-neon/40 to-transparent mb-3" />
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto rg-scroll pr-1 space-y-4 min-h-0">
-        {messages.length === 0 && <EmptyChat />}
+        {farmer && loading && <p className="text-sm text-rg-muted text-center py-6">{t.loading}</p>}
+        {error && <p role="alert" className="text-sm text-[#FF5A47] text-center">{error}</p>}
+        {messages.length === 0 && !loading && <EmptyChat text={t.empty} />}
 
         {messages.map((m) => (
           <MessageBubble
@@ -52,6 +89,7 @@ export default function ChatPanel() {
             timestamp={m.timestamp}
             attachments={m.attachments}
             citations={m.citations}
+            copy={t}
           />
         ))}
 
@@ -65,7 +103,7 @@ export default function ChatPanel() {
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-1">
                   <span className="font-hud text-xs tracking-[0.25em] neon-text-green">
-                    {indeterminate ? 'ANALYZING IMAGES...' : 'UPLOADING IMAGES...'}
+                    {indeterminate ? t.analyzing : t.uploading}
                   </span>
                   {!indeterminate && (
                     <span className="font-display text-xs neon-text tabular-nums">
@@ -90,7 +128,7 @@ export default function ChatPanel() {
               <span className="text-sm neon-text-green">✱</span>
             </div>
             <span className="font-hud text-xs text-rg-muted tracking-[0.15em]">
-              {APP_NAME} AI is typing
+              {t.typing}
             </span>
             <span className="typing"><span/><span/><span/></span>
           </div>
@@ -98,16 +136,16 @@ export default function ChatPanel() {
       </div>
 
       <div className="mt-3">
-        <PromptBox />
+        <PromptBox placeholder={t.placeholder} />
         <p className="text-center text-xs font-hud tracking-[0.15em] text-rg-muted mt-2">
-          {APP_NAME} can make mistakes. Always verify in the field.
+          {t.footer}{farmer ? ` ${t.kept}` : ''}
         </p>
       </div>
     </section>
   );
 }
 
-function EmptyChat() {
+function EmptyChat({ text }: { text: string }) {
 
   return (
     <div className="h-full flex flex-col items-center justify-center text-center gap-2 py-8">
@@ -116,27 +154,27 @@ function EmptyChat() {
         {APP_BRAND} AI
       </div>
       <p className="text-xs text-rg-muted max-w-[280px] leading-relaxed">
-        Upload rice leaf photos for a diagnosis, or ask about a disease, its
-        treatment or prevention. Answers are drawn from agronomic references and
-        cite their source.
+        {text}
       </p>
     </div>
   );
 }
 
-function MessageBubble({
+export function MessageBubble({
 
   role,
   content,
   timestamp,
   attachments,
   citations,
+  copy = CHAT_COPY.en,
 }: {
   role: 'user' | 'assistant' | 'system';
   content: string;
   timestamp: number;
   attachments?: string[];
   citations?: Citation[];
+  copy?: ChatCopy;
 }) {
 
   const isUser = role === 'user';
@@ -158,7 +196,7 @@ function MessageBubble({
           : 'bg-rg-panel2/80 border-rg-neon/40 text-rg-text'}`}>
         <div className="flex items-center gap-2 mb-1">
           <span className={`font-display text-xs tracking-widest ${isUser ? 'neon-text' : 'neon-text-green'}`}>
-            {isUser ? 'You' : `${APP_NAME} AI`}
+            {isUser ? copy.you : `${APP_NAME} AI`}
           </span>
           <span className="font-hud text-xs text-rg-muted tracking-[0.2em] tabular-nums">
             {formatTime(timestamp)}
