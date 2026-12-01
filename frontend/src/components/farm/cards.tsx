@@ -1,4 +1,4 @@
-import type { CycleSummaryLike, FollowUp, Plot } from '../../types/farm';
+import type { CycleSummary, FollowUp, Plot } from '../../types/farm';
 import { hrefFor } from '../../hooks/useHashRoute';
 import { STATUS_LABELS, SYSTEM_LABELS, diseaseEs } from '../../utils/farmLabels';
 import { daysSince, formatCop, formatDateEs, formatNumberEs } from '../../utils/formatters';
@@ -29,13 +29,13 @@ export function PlotCard({ plot, activeCycle }: { plot: Plot; activeCycle?: stri
   );
 }
 
-export function StatusChip({ status }: { status: CycleSummaryLike['status'] }) {
+export function StatusChip({ status }: { status: CycleSummary['status'] }) {
   const tone = status === 'active' ? 'neon-text-green border-rg-neon/60'
     : status === 'closed' ? 'text-rg-muted border-rg-border' : 'text-rg-accent border-rg-accent/60';
   return <span className={cn('chip', tone)}>{STATUS_LABELS[status]}</span>;
 }
 
-export function CycleCard({ cycle, lotName }: { cycle: CycleSummaryLike; lotName?: string }) {
+export function CycleCard({ cycle, lotName }: { cycle: CycleSummary; lotName?: string }) {
   const das = daysSince(cycle.sowingDate);
   return (
     <a

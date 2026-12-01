@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useFarmData } from '../hooks/useFarmData';
+import { useCycleDetail, useFarmData } from '../hooks/useFarmData';
 import { hashParam, hrefFor } from '../hooks/useHashRoute';
 import type { Application, ProductiveCycle } from '../types/farm';
 import {
@@ -17,7 +17,7 @@ import { StatusChip } from '../components/farm/cards';
 import CostLineTable from '../components/farm/CostLineTable';
 import DiagnosisTimeline from '../components/farm/DiagnosisTimeline';
 import { BenchmarkTable, TotalsPanel } from '../components/farm/Summary';
-import { AddButton, EmptyState, Field, Panel } from '../components/farm/ui';
+import { AddButton, EmptyState, Field, LoadState, Panel } from '../components/farm/ui';
 
 function SectionTabs({ value, onChange }: { value: CartillaSectionKey; onChange: (k: CartillaSectionKey) => void }) {
   const active = useRef<HTMLButtonElement>(null);
@@ -199,12 +199,22 @@ function SectionBody({ k, cycle }: { k: CartillaSectionKey; cycle: ProductiveCyc
 }
 
 export default function FarmCycle({ id }: { id: string }) {
-  const { cycles, plots } = useFarmData();
-  const cycle = cycles.find((c) => c.id === id);
+  const { plots } = useFarmData();
+  const { cycle, status, reload } = useCycleDetail(id);
   const [section, setSection] = useState<CartillaSectionKey>(() => {
     const wanted = hashParam('s');
     return CARTILLA_SECTIONS.some((x) => x.key === wanted) ? (wanted as CartillaSectionKey) : 'summary';
   });
+
+  if (status === 'loading' || status === 'error') {
+    return (
+      <FarmShell active="farm">
+        <Panel>
+          <LoadState error={status === 'error' ? 'No se pudo cargar esta cartilla.' : null} onRetry={reload} />
+        </Panel>
+      </FarmShell>
+    );
+  }
 
   if (!cycle) {
     return (

@@ -1,11 +1,10 @@
 import { useFarmData } from '../hooks/useFarmData';
 import { hrefFor } from '../hooks/useHashRoute';
-import { toSummary } from '../types/farm';
 import { formatDateEs } from '../utils/formatters';
 import { FarmShell } from '../components/farm/FarmShell';
 import { CycleCard, FollowUpList, PlotCard } from '../components/farm/cards';
 import DiagnosisTimeline from '../components/farm/DiagnosisTimeline';
-import { AddButton, EmptyState, IconImg, Panel } from '../components/farm/ui';
+import { AddButton, EmptyState, IconImg, LoadState, Panel } from '../components/farm/ui';
 import riceIcon from '../assets/rice.png';
 import panicleIcon from '../assets/panicle.png';
 import oryzaChat from '../assets/oryza_chat.svg';
@@ -15,7 +14,7 @@ import oryzaChat from '../assets/oryza_chat.svg';
 const DESKTOP_COLUMNS = 'minmax(280px, 1fr) minmax(0, 1.3fr) minmax(0, 1.2fr)';
 
 export default function FarmWorkspace() {
-  const { farmer, plots, cycles, diagnoses, followUps, conversations } = useFarmData();
+  const { farmer, plots, cycles, diagnoses, followUps, conversations, loading, error, reload } = useFarmData();
   const active = cycles.filter((c) => c.status !== 'closed');
   const lotName = (plotId: string) => plots.find((p) => p.id === plotId)?.lotName;
   const due = followUps.filter((f) => f.isDue).length;
@@ -43,7 +42,7 @@ export default function FarmWorkspace() {
         <EmptyState title="SIN SIEMBRAS ACTIVAS" text="Abre un lote y crea una nueva siembra para empezar tu cartilla." />
       ) : (
         <div className="flex flex-col gap-3">
-          {active.map((c) => <CycleCard key={c.id} cycle={toSummary(c)} lotName={lotName(c.plotId)} />)}
+          {active.map((c) => <CycleCard key={c.id} cycle={c} lotName={lotName(c.plotId)} />)}
         </div>
       )}
     </Panel>
@@ -93,20 +92,26 @@ export default function FarmWorkspace() {
           </p>
         </div>
 
-        {/* Desktop: lots | sowings | reviews + history. */}
-        <div className="hidden lg:grid gap-4 items-start" style={{ gridTemplateColumns: DESKTOP_COLUMNS }}>
-          {lots}
-          {sowings}
-          <div className="flex flex-col gap-4 min-w-0">{reviews}{history}</div>
-        </div>
+        {loading || error ? (
+          <Panel><LoadState error={error} onRetry={reload} /></Panel>
+        ) : (
+          <>
+            {/* Desktop: lots | sowings | reviews + history. */}
+            <div className="hidden lg:grid gap-4 items-start" style={{ gridTemplateColumns: DESKTOP_COLUMNS }}>
+              {lots}
+              {sowings}
+              <div className="flex flex-col gap-4 min-w-0">{reviews}{history}</div>
+            </div>
 
-        {/* Phone: what needs doing first, then the crop, then the lots. */}
-        <div className="lg:hidden flex flex-col gap-3">
-          {reviews}
-          {sowings}
-          {lots}
-          {history}
-        </div>
+            {/* Phone: what needs doing first, then the crop, then the lots. */}
+            <div className="lg:hidden flex flex-col gap-3">
+              {reviews}
+              {sowings}
+              {lots}
+              {history}
+            </div>
+          </>
+        )}
       </div>
     </FarmShell>
   );

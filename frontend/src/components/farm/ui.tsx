@@ -87,6 +87,22 @@ export function EmptyState({ icon, title, text, action }: { icon?: ReactNode;
   );
 }
 
+// Stands in for a page body while the farmer's records load or after they fail.
+export function LoadState({ error, onRetry }: { error?: string | null; onRetry?: () => void }) {
+  if (error) {
+    return (
+      <EmptyState title="NO SE PUDO CARGAR" text={error}
+        action={onRetry && <button type="button" className="neon-btn min-h-[48px] text-xs" onClick={onRetry}>REINTENTAR</button>} />
+    );
+  }
+  return (
+    <div role="status" className="flex flex-col items-center gap-3 py-10">
+      <div className="w-8 h-8 rounded-full border-2 border-rg-neon/30 border-t-rg-neon animate-spin" />
+      <p className="text-base text-rg-muted">Cargando tus lotes…</p>
+    </div>
+  );
+}
+
 export function Stat({ label, value, tone }: { label: string; value: string; tone?: 'neg' | 'muted' }) {
 
   return (

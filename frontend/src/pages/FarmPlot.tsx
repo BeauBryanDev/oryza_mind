@@ -1,19 +1,23 @@
 import { useState } from 'react';
 import { useFarmData } from '../hooks/useFarmData';
 import { hrefFor } from '../hooks/useHashRoute';
-import { toSummary } from '../types/farm';
 import { SYSTEM_LABELS } from '../utils/farmLabels';
 import { formatNumberEs } from '../utils/formatters';
 import { FarmShell } from '../components/farm/FarmShell';
 import { CycleCard } from '../components/farm/cards';
-import { AddButton, EmptyState, Field, IconImg, Panel, Stat } from '../components/farm/ui';
+import { AddButton, EmptyState, Field, IconImg, LoadState, Panel, Stat } from '../components/farm/ui';
 import riceIcon from '../assets/rice.png';
 
 export default function FarmPlot({ id }: { id: string }) {
-  const { plots, cycles } = useFarmData();
+  const { plots, cycles, loading, error, reload } = useFarmData();
   const plot = plots.find((p) => p.id === id);
   const plotCycles = cycles.filter((c) => c.plotId === id);
   const [creating, setCreating] = useState(false);
+
+  // Not "not found" while the list is still on its way.
+  if (loading || error) {
+    return <FarmShell active="farm"><Panel><LoadState error={error} onRetry={reload} /></Panel></FarmShell>;
+  }
 
   if (!plot) {
     return (
@@ -66,7 +70,7 @@ export default function FarmPlot({ id }: { id: string }) {
             <EmptyState title="SIN SIEMBRAS" text="Crea una siembra para llevar la cartilla de costos de este semestre." />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {plotCycles.map((c) => <CycleCard key={c.id} cycle={toSummary(c)} />)}
+              {plotCycles.map((c) => <CycleCard key={c.id} cycle={c} />)}
             </div>
           )}
         </Panel>
