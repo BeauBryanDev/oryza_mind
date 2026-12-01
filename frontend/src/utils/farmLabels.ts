@@ -22,6 +22,35 @@ export const PHYTO_LABELS: Record<PhytoCategory, string> = {
   foliar: 'Foliar',
 };
 
+// The backend's Literal values (app/models/cycle.py), in the Cartilla's words.
+export const SOWING_METHOD_LABELS: Record<string, string> = {
+  voleo: 'Al voleo',
+  surco: 'En surco',
+  trasplante: 'Trasplante',
+  dron: 'Dron',
+  avion: 'Avión',
+};
+
+export const APPLICATION_METHOD_LABELS: Record<string, string> = {
+  mecanizado: 'Mecanizado',
+  manual: 'Manual',
+  dron: 'Dron',
+  avion: 'Avión',
+};
+
+export const CHARGE_TYPE_LABELS: Record<string, string> = {
+  tarifa_fija: 'Tarifa fija',
+  tarifa_volumetrica: 'Tarifa volumétrica',
+  concesion_privada: 'Concesión privada',
+  combustible: 'Combustible',
+  otro: 'Otro',
+};
+
+export const LABOUR_TYPE_LABELS: Record<string, string> = {
+  jornal: 'Jornal',
+  contrato: 'Contrato',
+};
+
 export const VERDICT_LABELS: Record<Verdict, string> = {
   unreviewed: 'Lectura del modelo, sin revisar',
   confirmed: 'Confirmado por ti',

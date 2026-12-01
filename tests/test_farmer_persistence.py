@@ -111,6 +111,16 @@ def test_plot_area_edit_leaves_the_cycle_snapshot(client):
     assert again["totals"]["costPerHectareCop"] == 500_000
 
 
+def test_cycle_list_carries_the_sowing_date(client):
+    auth = _signup(client, "3102270599")
+    cycle = _cycle(client, auth)
+    assert client.get("/cycles", headers=auth).json()[0]["sowingDate"] is None
+    _put(client, auth, cycle, "sowing", {"sowingDate": "2026-03-04"})
+    row = client.get("/cycles", headers=auth).json()[0]
+    assert row["sowingDate"] == "2026-03-04"
+    assert "sowing" not in row and "fertilization" not in row
+
+
 def test_stale_version_is_409_and_changes_nothing(client):
     auth = _signup(client, "3102270599")
     cycle = _cycle(client, auth)
