@@ -1,9 +1,13 @@
 import { useEffect } from 'react';
 import { useAuthStore } from '../stores/authStore';
 import { useFarmStore, type DetailStatus } from '../stores/farmStore';
+import { useFarmChatStore } from '../stores/farmChatStore';
 import { toSummary } from '../types/farm';
-import type { Collaborator, Conversation,
-              CostBenchmark, CycleSummary, Diagnosis,
+import type { Collaborator, 
+              Conversation,
+              CostBenchmark, 
+              CycleSummary, 
+              Diagnosis,
               Farmer, FollowUp,
               Plot, ProductiveCycle } from '../types/farm';
 import {
@@ -38,15 +42,22 @@ export interface FarmData {
 const SAMPLE_SUMMARIES = SAMPLE_CYCLES.map(toSummary);
 const noop = () => {};
 
-// A logged-in farmer never sees sample data, not even mixed in. Follow-ups,
-// conversations and the benchmark stay empty until their own steps land.
+// A logged-in farmer never sees sample data, not even mixed in. Follow-ups
+// and the benchmark stay empty until their own steps land.
 export function useFarmData(): FarmData {
   const farmer = useAuthStore((s) => s.farmer);
   const { status, error, plots, cycles, collaborators, diagnoses, load } = useFarmStore();
+  const conversations = useFarmChatStore((s) => s.conversations);
+  const conversationsStatus = useFarmChatStore((s) => s.conversationsStatus);
+  const loadConversations = useFarmChatStore((s) => s.loadConversations);
 
   useEffect(() => {
     if (farmer && status === 'idle') void load();
   }, [farmer, status, load]);
+
+  useEffect(() => {
+    if (farmer && conversationsStatus === 'idle') void loadConversations();
+  }, [farmer, conversationsStatus, loadConversations]);
 
   if (farmer) {
     return {
@@ -60,7 +71,7 @@ export function useFarmData(): FarmData {
       diagnoses,
       followUps: [],
       collaborators,
-      conversations: [],
+      conversations,
       benchmarkFor: () => null,
     };
   }

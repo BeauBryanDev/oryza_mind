@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useSpikeStore } from '../stores/spikeStore';
-import { useChatStore } from '../stores/chatStore';
+import { chatSink } from '../stores/chatSink';
 import { classifySpikes } from '../services/spikeService';
 import { OryzaApiError } from '../services/api';
 import { validateBatch } from '../utils/validators';
@@ -102,7 +102,7 @@ export function useSpike() {
       // Snapshot now, while the File objects and their blob: URLs are alive.
       store.setResultPreviews(s.images.map((i) => i.previewUrl));
       store.setProgress(100);
-      useChatStore.getState().addMessage({ role: 'assistant', content: summarize(res) });
+      chatSink().add({ role: 'assistant', content: summarize(res) });
 
     } catch (err) {
 

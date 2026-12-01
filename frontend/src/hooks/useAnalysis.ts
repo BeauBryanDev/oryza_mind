@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useAnalysisStore } from '../stores/analysisStore';
-import { useChatStore } from '../stores/chatStore';
+import { chatSink } from '../stores/chatSink';
 import { analyzeImages } from '../services/analysisService';
 import { OryzaApiError } from '../services/api';
 import { diseaseLabel, severityLabel } from '../utils/constants';
@@ -54,7 +54,7 @@ export function useAnalysis() {
 
   const run = useCallback(async () => {
     const a = useAnalysisStore.getState();
-    const c = useChatStore.getState();
+    const c = chatSink();
     if (!a.images.length) return;
 
     a.setError(null);
@@ -62,7 +62,7 @@ export function useAnalysis() {
     a.setStage('UPLOADING');
     a.setProgress(0);
 
-    c.addMessage({
+    c.add({
       role: 'user',
       content: 'Here are the photos of my plants.',
       attachments: a.images.map((i) => i.previewUrl),
@@ -83,9 +83,9 @@ export function useAnalysis() {
       store.setProgress(100);
       store.setActiveImageIndex(0);
 
-      const chat = useChatStore.getState();
+      const chat = chatSink();
       chat.setTyping(false);
-      chat.addMessage({ role: 'assistant', content: summarize(result) });
+      chat.add({ role: 'assistant', content: summarize(result) });
 
     } catch (err) {
       
@@ -96,10 +96,10 @@ export function useAnalysis() {
       store.setProgress(0);
       store.setError(message);
 
-      const chat = useChatStore.getState();
+      const chat = chatSink();
       chat.setTyping(false);
       // Surface the real reason. Never substitute a fabricated result.
-      chat.addMessage({
+      chat.add({
         role: 'assistant',
         content: `I could not complete the analysis. ${message}`,
       });
