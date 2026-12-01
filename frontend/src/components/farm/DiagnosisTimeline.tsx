@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import type { Diagnosis, Verdict } from '../../types/farm';
+import { useFarmData } from '../../hooks/useFarmData';
+import { OryzaApiError } from '../../services/api';
+import { useFarmStore } from '../../stores/farmStore';
 import { VERDICT_LABELS, diseaseEs } from '../../utils/farmLabels';
 import { formatDateEs, formatPctEs } from '../../utils/formatters';
 import { cn } from '../../utils/cn';
@@ -10,8 +13,28 @@ import { IconImg } from './ui';
 // The leaf model was right about 6 times in 10 on field photos, so an
 // unreviewed reading is "what the model read", never stated as fact (§12.2).
 export default function DiagnosisTimeline({ items }: { items: Diagnosis[] }) {
-  // Phase 1: verdicts change locally only. Phase 5 sends PATCH /diagnoses/{id}.
+  const { live } = useFarmData();
+  const review = useFarmStore((s) => s.reviewDiagnosis);
+  // The preview keeps verdicts locally; a farmer's go to the server.
   const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<{ id: string; text: string } | null>(null);
+
+  const decide = async (id: string, verdict: 'confirmed' | 'disputed') => {
+    if (!live) {
+      setVerdicts((v) => ({ ...v, [id]: verdict }));
+      return;
+    }
+    setBusy(id);
+    setError(null);
+    try {
+      await review(id, verdict, null);
+    } catch (err) {
+      setError({ id, text: err instanceof OryzaApiError ? err.message : 'No se pudo guardar tu respuesta.' });
+    } finally {
+      setBusy(null);
+    }
+  };
 
   if (items.length === 0) {
     return <p className="text-base text-rg-muted">Aún no hay fotos analizadas en esta siembra.</p>;
@@ -62,13 +85,14 @@ export default function DiagnosisTimeline({ items }: { items: Diagnosis[] }) {
               <div className="flex-1" />
               {verdict === 'unreviewed' && (
                 <>
-                  <button type="button" onClick={() => setVerdicts((v) => ({ ...v, [d.id]: 'confirmed' }))}
+                  <button type="button" disabled={busy === d.id} onClick={() => void decide(d.id, 'confirmed')}
                     className="neon-btn min-h-[44px] text-xs">CONFIRMAR</button>
-                  <button type="button" onClick={() => setVerdicts((v) => ({ ...v, [d.id]: 'disputed' }))}
+                  <button type="button" disabled={busy === d.id} onClick={() => void decide(d.id, 'disputed')}
                     className="neon-btn neon-btn-ghost min-h-[44px] text-xs">NO ES CORRECTO</button>
                 </>
               )}
             </div>
+            {error?.id === d.id && <p role="alert" className="text-sm text-[#FF5A47]">{error.text}</p>}
             {disputed && (
               <p className="text-sm text-rg-muted">
                 Lo marcaste como incorrecto: queda en tu historial pero no se usa para recomendaciones ni recordatorios.
