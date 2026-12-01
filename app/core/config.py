@@ -132,7 +132,7 @@ class Settings(BaseSettings):
     # MongoDB Atlas.
     mongo_uri: str | None = Field(
         default=None,
-        validation_alias=AliasChoices("MONGODB_URI", "MONGODB_URL"),
+        validation_alias=AliasChoices("MONGO_URI", "MONGO_URL", "MONGODB_URI", "MONGODB_URL"),
     )
     mongo_db_name: str = Field(
         default="oryza_mind", validation_alias=AliasChoices("MONGO_DB_NAME", "MONGO_DB")

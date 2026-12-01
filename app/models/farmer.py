@@ -24,7 +24,6 @@ class FarmerProfile(DocModel):
     last_name: str = Field(min_length=1, max_length=80)
     email: str | None = Field(default=None, max_length=200)
     address: str | None = Field(default=None, max_length=200)
-    phone: str = Field(min_length=1, max_length=10) 
     municipality: str | None = Field(default=None, max_length=100)
     department: str | None = Field(default=None, max_length=100)
 

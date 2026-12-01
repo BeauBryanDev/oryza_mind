@@ -294,6 +294,8 @@ class CycleSummary(Timestamps):
     status: CycleStatus
     info: Info
     totals: Totals
+    # Lifted from sowing.sowing_date so a cycle card can show days since sowing.
+    sowing_date: dt.date | None = None
 
 
 # The per-section write targets.

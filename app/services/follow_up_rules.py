@@ -6,7 +6,7 @@ import unicodedata
 from datetime import datetime, timedelta, timezone
 
 from bson import ObjectId
-from core.exceptions import NotFoundError
+from app.core.exceptions import NotFoundError
 from pymongo.asynchronous.database import AsyncDatabase
 
 from app.core.config import CLASS_NAMES, get_settings

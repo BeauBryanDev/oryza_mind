@@ -121,6 +121,7 @@ def _retrieve_for(message: str,
     disease. Diseases come from vision, never from the model, and TREATMENT
     intent keeps the inoculation filter on.
     """
+    
     targets: list[str | None] = list(state.target_diseases) or [None]
 
     per_disease = PER_DISEASE_TOP_K if len(targets) > 1 else RETRIEVAL_TOP_K
@@ -170,10 +171,6 @@ def run_agent(
     format_rule constrains the output shape for one caller only. /analyze uses it
     to get plain lines; chat passes nothing and keeps markdown.
     """
-    #TODO: THIS IS TAKING LONG TIME, I MUST SEE WHY IS DELAYED
-    # Most likley it is the conection to the Weaviate Cluster for VectorDB store 
-    # I will deal with it later and bear with the latency for now on the model
-    # I wil not mess with embeddings, it is makeing hard time to debug. 
     chunks = _retrieve_for(message, state)
     state.retrieved = chunks
 

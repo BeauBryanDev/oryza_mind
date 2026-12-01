@@ -19,7 +19,20 @@ from app.services.cycle_totals import COST_SECTIONS, derive_status, recompute
 DUPLICATE_CYCLE = "This lot already has a cycle for that year and semester."
 # Every section whose line totals depend on the area snapshot.
 _AREA_DEPENDENT = (*COST_SECTIONS, "other_expenses")
-_SUMMARY_FIELDS = {"plot_id": 1, "version": 1, "status": 1, "info": 1, "totals": 1, "created_at": 1, "updated_at": 1}
+_SUMMARY_FIELDS = {"plot_id": 1, 
+                   "version": 1, 
+                   "status": 1, 
+                   "info": 1, 
+                   "totals": 1,
+                   "sowing.sowing_date": 1,
+                   "created_at": 1, 
+                   "updated_at": 1}
+
+
+def _summary(doc: dict) -> CycleSummary:
+    out = from_doc(doc)
+    out["sowing_date"] = (out.pop("sowing", None) or {}).get("sowing_date")
+    return CycleSummary.model_validate(out)
 
 
 def _dump(section: str, value: Any) -> Any:
@@ -34,7 +47,7 @@ class CycleRepository(OwnedRepository):
         query = self.scope(plot_id=oid(plot_id)) if plot_id is not None else self.scope()
         cursor = self._coll.find(query, _SUMMARY_FIELDS).sort([("info.year", -1), ("info.semester", -1)])
         
-        return [CycleSummary.model_validate(from_doc(doc)) async for doc in cursor]
+        return [_summary(doc) async for doc in cursor]
 
 
     async def get(self, cycle_id: Any) -> ProductiveCycle:
@@ -168,4 +181,9 @@ async def detach_cycles(db, farmer_id, cycle_ids: list) -> None:
     
     scope = {"farmer_id": farmer_id, "cycle_id": {"$in": cycle_ids}}
     await db.follow_ups.delete_many(scope)
-    await db.diagnoses.update_many(scope, {"$set": {"cycle_id": None, "plot_id": None, "updated_at": utcnow()}})
+    await db.diagnoses.update_many(scope, {"$set": {
+                                                    "cycle_id": None, 
+                                                    "plot_id": None, 
+                                                    "updated_at": utcnow()
+                                                    }
+                                           })
