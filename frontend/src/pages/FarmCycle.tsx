@@ -10,6 +10,8 @@ import { cn } from '../utils/cn';
 import { FarmShell } from '../components/farm/FarmShell';
 import { StatusChip } from '../components/farm/cards';
 import { SectionContext, SectionEditor, type SectionCtx } from '../components/farm/CycleSections';
+import CyclePhotoPanel from '../components/farm/CyclePhotoPanel';
+import CycleChat from '../components/farm/CycleChat';
 import DiagnosisTimeline from '../components/farm/DiagnosisTimeline';
 import { BenchmarkTable, TotalsPanel } from '../components/farm/Summary';
 import { EmptyState, LoadState, Panel } from '../components/farm/ui';
@@ -65,6 +67,11 @@ export default function FarmCycle({ id }: { id: string }) {
   const [stale, setStale] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
+  const [photo, setPhoto] = useState(false);
+  // A workspace link opens a specific conversation: #/finca/ciclo/<id>?chat=<conversationId>.
+  const [chatConversation] = useState(() => hashParam('chat'));
+  const [chat, setChat] = useState(() => !!hashParam('chat'));
+  const [askAbout, setAskAbout] = useState<string | null>(null);
 
   // The browser's own prompt on reload or tab close with unsaved rows.
   useEffect(() => {
@@ -164,6 +171,13 @@ export default function FarmCycle({ id }: { id: string }) {
             <StatusChip status={cycle.status} />
             <span className="chip">{SYSTEM_LABELS[cycle.info.system]}</span>
             <div className="flex-1" />
+            {/* A closed cycle's record is finished; photos go on an open one. */}
+            {!isClosed && !photo && (
+              <button type="button" onClick={() => setPhoto(true)} className="neon-btn min-h-[44px] text-xs">TOMAR FOTO</button>
+            )}
+            {!chat && (
+              <button type="button" onClick={() => setChat(true)} className="neon-btn min-h-[44px] text-xs">PREGUNTAR</button>
+            )}
             <button type="button" disabled={!live || closing} onClick={() => void toggleClosed()}
               className="neon-btn neon-btn-ghost min-h-[44px] text-xs">
               {isClosed ? 'REABRIR' : 'CERRAR CICLO'}
@@ -186,6 +200,16 @@ export default function FarmCycle({ id }: { id: string }) {
           )}
           {flash && !stale && <p role="status" className="text-base neon-text-green">{flash}</p>}
         </Panel>
+
+        {photo && !isClosed && (
+          <CyclePhotoPanel cycleId={cycle.id} live={live} onClose={() => setPhoto(false)}
+            onAsk={(diagnosisId) => { setAskAbout(diagnosisId); setChat(true); }} />
+        )}
+        {chat && (
+          <CycleChat cycleId={cycle.id} live={live} conversationId={chatConversation}
+            diagnosisId={askAbout} onDiagnosisSent={() => setAskAbout(null)}
+            onClose={() => { setChat(false); setAskAbout(null); }} />
+        )}
 
         <SectionTabs value={section} onChange={changeSection} />
 

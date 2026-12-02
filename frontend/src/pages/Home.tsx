@@ -1,7 +1,6 @@
 import Header from '../components/Header';
 import Footer from '../components/Footer';
-import UploadPanel from '../components/UploadPanel';
-import SpikeUploadPanel from '../components/SpikeUploadPanel';
+import PhotoUploadPanel from '../components/PhotoUploadPanel';
 import ChatPanel from '../components/ChatPanel';
 import DashboardPanel from '../components/DashboardPanel';
 import MobileBottomNav from '../components/MobileBottomNav';
@@ -38,8 +37,7 @@ export default function Home() {
           }}
         >
           <div className="min-h-0 overflow-y-auto flex flex-col gap-4">
-            <UploadPanel />
-            <SpikeUploadPanel />
+            <PhotoUploadPanel />
           </div>
 
           <div className="min-h-0 min-w-0 h-full flex flex-col overflow-hidden">
@@ -63,8 +61,7 @@ export default function Home() {
           {/* SCAN → Upload panels */}
           {mobileTab === 'scan' && (
             <div className="h-full overflow-y-auto rg-scroll flex flex-col gap-2 pb-4">
-              <UploadPanel />
-              <SpikeUploadPanel />
+              <PhotoUploadPanel />
             </div>
           )}
 

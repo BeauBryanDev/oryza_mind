@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useFarmData } from '../hooks/useFarmData';
 import { hrefFor, navigate } from '../hooks/useHashRoute';
 import { useFarmStore } from '../stores/farmStore';
+import { useFarmChatStore } from '../stores/farmChatStore';
 import PlotForm from '../components/farm/PlotForm';
 import { formatDateEs } from '../utils/formatters';
 import { FarmShell } from '../components/farm/FarmShell';
@@ -20,6 +21,7 @@ export default function FarmWorkspace() {
   const { farmer, plots, cycles, diagnoses, followUps, conversations, loading, error, reload, live } = useFarmData();
   const createPlot = useFarmStore((s) => s.createPlot);
   const [adding, setAdding] = useState(false);
+  const openConversation = useFarmChatStore((s) => s.openConversation);
   const active = cycles.filter((c) => c.status !== 'closed');
   const lotName = (plotId: string) => plots.find((p) => p.id === plotId)?.lotName;
   const due = followUps.filter((f) => f.isDue).length;
@@ -80,7 +82,10 @@ export default function FarmWorkspace() {
         <ul className="flex flex-col gap-2">
           {conversations.map((c) => (
             <li key={c.id}>
-              <a href={hrefFor({ name: 'home' })} className="hud-panel p-3 flex flex-col gap-0.5 min-h-[56px] hover:border-rg-neon/70 transition">
+              {/* A cycle's conversation opens on its cycle page; any other one in the Home chat. */}
+              <a href={c.cycleId ? `${hrefFor({ name: 'cycle', id: c.cycleId })}?chat=${c.id}` : hrefFor({ name: 'home' })}
+                onClick={() => { if (!c.cycleId && live) void openConversation('home', c.id); }}
+                className="hud-panel p-3 flex flex-col gap-0.5 min-h-[56px] hover:border-rg-neon/70 transition">
                 <span className="text-base text-rg-text line-clamp-2">{c.title}</span>
                 <span className="text-sm text-rg-muted">{formatDateEs(c.lastMessageAt)}</span>
               </a>
