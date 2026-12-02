@@ -3,6 +3,8 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from app.db.content_store import DATASET_IDS
+from app.tools.fedearroz_tools import _fold
+from app.tools.office_directory_tool import MAIN_OFFICE, SECTIONS, parse_directory
 from app.tools.rice_price_tool import split_reliable
 """
 Per-dataset checks for an admin write.
@@ -128,11 +130,32 @@ def _validate_faostat(payload: dict) -> dict:
             "newest_year": newest}
 
 
+def _validate_directory(payload: dict) -> dict:
+    for section in SECTIONS:
+        _require(isinstance(payload.get(section), list), f"fedearroz_directory needs a list '{section}'")
+    for section in SECTIONS:
+        for entry in payload[section]:
+            _require(isinstance(entry, dict) and isinstance(entry.get("name"), str) and entry["name"].strip(),
+                     f"every {section} entry needs a name")
+            _require(bool(str(entry.get("address") or "").strip()), f"{entry['name']}: address is empty")
+            _require(bool(str(entry.get("phone") or "").strip()), f"{entry['name']}: phone is empty")
+    try:
+        offices = parse_directory(payload)
+    except ValueError as exc:
+        raise DatasetInvalid(str(exc)) from exc
+    # The fallback for every department without an office.
+    _require(any(_fold(o.place) == MAIN_OFFICE for o in offices),
+             "fedearroz_directory must keep the 'Oficina Principal - Bogotá D.C.' entry")
+
+    return {"offices": len(offices), "departments": len({o.department for o in offices})}
+
+
 VALIDATORS: dict[str, Callable[[dict], dict]] = {
     "fedearroz_prices": _validate_prices,
     "fedearroz_costs": _validate_costs,
     "fedearroz_area": _validate_area,
     "fedearroz_consumption": _validate_consumption,
+    "fedearroz_directory": _validate_directory,
     "rice_producer_prices": _validate_faostat,
 }
 assert set(VALIDATORS) == set(DATASET_IDS)

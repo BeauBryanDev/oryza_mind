@@ -12,7 +12,7 @@ from app.schemas.chat import ChatRequest, ChatResponse, ChatTurn, Citation, Prod
 from app.rag.retriever import RetrievedChunk
 from app.schemas.common import PipelineStage
 from app.services.farm_context import FarmContext
-from app.tools import farm_economy_toolset
+from app.tools import farm_economy_toolset, office_directory_tool
 
 # Chat turns against the agent, with the current analysis as context. 
 
@@ -64,6 +64,7 @@ def run_chat(request: ChatRequest,
              session_id: str,
              history: list[ChatTurn],
              farm: FarmContext | None = None,
+             department: str | None = None,
              ) -> tuple[ChatResponse, list[str]]:
     """One turn with the history the caller chose. Returns the tool names used too."""
     state = _state_from(request.analysis, session_id)
@@ -74,6 +75,8 @@ def run_chat(request: ChatRequest,
         state.history_diseases = farm.filter_diseases
         if farm.cycle is not None:
             state.extra_tools = farm_economy_toolset.build(farm.cycle)
+    # The farmer's office lookup defaults to their recorded department.
+    state.extra_tools += office_directory_tool.build(department)
 
     try:
         reply, chunks = run_agent(request.message, state, history)

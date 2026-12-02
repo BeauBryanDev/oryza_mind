@@ -62,6 +62,8 @@ class FarmContext:
     # Loaded under the token's farmer id; the economy tools close over it.
     # Its money never goes into the block.
     cycle: ProductiveCycle | None = None
+    # The plot's free-text department, for the office lookup only.
+    department: str | None = None
 
 
 def scrub(text: str | None) -> str | None:
@@ -221,7 +223,8 @@ async def build(db: AsyncDatabase,
         lot = await db.plots.find_one({"_id": doc["plot_id"], 
                                        "farmer_id": farmer_id},
                                       {"farm_name": 1, 
-                                       "lot_name": 1})
+                                       "lot_name": 1,
+                                       "department": 1})
         diagnoses = [Diagnosis.model_validate(from_doc(d)) async for d in
                      db.diagnoses.find(scope).sort("taken_at", -1).limit(MAX_DIAGNOSES)]
         follow_ups = [FollowUp.model_validate(from_doc(f)) async for f in
@@ -235,7 +238,23 @@ async def build(db: AsyncDatabase,
                          now),
             filter_diseases=filter_from(diagnoses, now),
             cycle=cycle,
+            department=(lot or {}).get("department"),
         )
     except Exception:
         logger.warning("farm context unavailable; answering without it", exc_info=True)
+        return None
+
+
+async def home_department(db: AsyncDatabase,
+                          farmer_id: ObjectId,
+                          farm: FarmContext | None
+                          ) -> str | None:
+    """The plot's department, else the farmer's own. Best-effort, None on failure."""
+    if farm is not None and farm.department:
+        return farm.department
+    try:
+        doc = await db.farmers.find_one({"_id": farmer_id}, {"department": 1})
+        return (doc or {}).get("department")
+    except Exception:
+        logger.warning("farmer department unavailable", exc_info=True)
         return None

@@ -128,6 +128,8 @@ class Settings(BaseSettings):
     fedearroz_costs_path: Path = REPO_ROOT / "RAG" / "fedearroz_costs.json"
     fedearroz_area_path: Path = REPO_ROOT / "RAG" / "fedearroz_area.json"
     fedearroz_consumption_path: Path = REPO_ROOT / "RAG" / "fedearroz_consumption.json"
+    # Seccionales and experimental centres, from FEDEARROZ's own booklet.
+    fedearroz_directory_path: Path = REPO_ROOT / "RAG" / "fedearroz_directory.json"
 
     # MongoDB Atlas.
     mongo_uri: str | None = Field(

@@ -22,6 +22,7 @@ DATASET_IDS: tuple[str, ...] = (
     "fedearroz_costs",
     "fedearroz_area",
     "fedearroz_consumption",
+    "fedearroz_directory",
     "rice_producer_prices",
 )
 
