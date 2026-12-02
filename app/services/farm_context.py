@@ -59,6 +59,9 @@ class FarmContext:
     block: str
     # At most two canonical classes, from a recent undisputed diagnosis.
     filter_diseases: list[str] = field(default_factory=list)
+    # Loaded under the token's farmer id; the economy tools close over it.
+    # Its money never goes into the block.
+    cycle: ProductiveCycle | None = None
 
 
 def scrub(text: str | None) -> str | None:
@@ -231,6 +234,7 @@ async def build(db: AsyncDatabase,
                          follow_ups, 
                          now),
             filter_diseases=filter_from(diagnoses, now),
+            cycle=cycle,
         )
     except Exception:
         logger.warning("farm context unavailable; answering without it", exc_info=True)

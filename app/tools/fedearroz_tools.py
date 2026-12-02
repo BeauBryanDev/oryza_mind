@@ -237,7 +237,7 @@ def get_rice_production_costs(item: str | None = None) -> str:
         
         value = entry["by_year"][year]
         
-        share = f" ({value / total:.0%} of the total)" if total else ""
+        share : str = f" ({value / total:.0%} of the total)" if total else ""
         
         return "\n".join([
             

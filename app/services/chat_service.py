@@ -12,6 +12,7 @@ from app.schemas.chat import ChatRequest, ChatResponse, ChatTurn, Citation, Prod
 from app.rag.retriever import RetrievedChunk
 from app.schemas.common import PipelineStage
 from app.services.farm_context import FarmContext
+from app.tools import farm_economy_toolset
 
 # Chat turns against the agent, with the current analysis as context. 
 
@@ -71,6 +72,8 @@ def run_chat(request: ChatRequest,
         state.farm_context = farm.block
         # Only steers retrieval; a photo sent with this turn always wins.
         state.history_diseases = farm.filter_diseases
+        if farm.cycle is not None:
+            state.extra_tools = farm_economy_toolset.build(farm.cycle)
 
     try:
         reply, chunks = run_agent(request.message, state, history)
