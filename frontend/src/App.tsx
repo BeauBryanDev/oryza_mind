@@ -5,6 +5,7 @@ import FarmWorkspace from './pages/FarmWorkspace';
 import FarmPlot from './pages/FarmPlot';
 import FarmCycle from './pages/FarmCycle';
 import FarmProfile from './pages/FarmProfile';
+import FarmProfileEdit from './pages/FarmProfileEdit';
 import FarmOffices from './pages/FarmOffices';
 import { useAppStore } from './stores/appStore';
 import { useHashRoute } from './hooks/useHashRoute';
@@ -38,6 +39,7 @@ export default function App() {
     case 'plot': return <FarmPlot id={route.id} />;
     case 'cycle': return <FarmCycle id={route.id} />;
     case 'profile': return <FarmProfile />;
+    case 'profileEdit': return <FarmProfileEdit />;
     case 'offices': return <FarmOffices />;
     default: return <Home />;
   }

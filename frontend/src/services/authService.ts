@@ -1,5 +1,6 @@
 import type { Farmer } from '../types/farm';
 import { CONSENT_POLICY_VERSION } from '../utils/constants';
+import { OryzaApiError, toApiError } from './api';
 import { farmApi, toFarmError } from './farmApi';
 
 export interface FarmerSession {
@@ -53,4 +54,30 @@ export function logout(): Promise<void> {
 
 export function fetchMe(): Promise<Farmer> {
   return call(() => farmApi.get<Farmer>('/me'));
+}
+
+export interface ProfileInput {
+  firstName: string;
+  lastName: string;
+  municipality: string | null;
+  department: string | null;
+  email: string | null;
+  address: string | null;
+}
+
+// toFarmError words a 422 for sign-up (phone and password); here it is a profile field.
+export async function updateProfile(input: ProfileInput): Promise<Farmer> {
+  try {
+    return (await farmApi.patch<Farmer>('/me', input)).data;
+  } catch (err) {
+    if (toApiError(err).status === 422) {
+      throw new OryzaApiError('Revisa los datos: nombre y apellido no pueden quedar vacíos.', 'validation', 422);
+    }
+    throw toFarmError(err);
+  }
+}
+
+// Ley 1581: the account and everything it owns. The server clears the refresh cookie.
+export function deleteAccount(): Promise<void> {
+  return call(() => farmApi.delete('/me')).then(() => undefined);
 }

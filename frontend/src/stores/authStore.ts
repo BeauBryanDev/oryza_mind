@@ -17,6 +17,10 @@ interface AuthState {
   login: (phone: string, password: string) => Promise<void>;
   signup: (input: auth.SignupInput) => Promise<void>;
   logout: () => Promise<void>;
+  // Saves the profile; the server's copy replaces the local one.
+  updateProfile: (input: auth.ProfileInput) => Promise<void>;
+  // Ends the session only once the server confirms; a failure keeps the farmer logged in.
+  deleteAccount: () => Promise<void>;
   refresh: () => Promise<string | null>;
 }
 
@@ -75,6 +79,16 @@ export const useAuthStore = create<AuthState>()((set, get) => {
         // Local state goes even if the server call fails.
         endSession();
       }
+    },
+
+    deleteAccount: async () => {
+      await auth.deleteAccount();
+      endSession();
+    },
+
+    updateProfile: async (input) => {
+      const farmer = await auth.updateProfile(input);
+      if (get().farmer?.id === farmer.id) set({ farmer });
     },
   };
 });

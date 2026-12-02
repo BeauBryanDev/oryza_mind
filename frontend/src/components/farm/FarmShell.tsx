@@ -8,6 +8,7 @@ import riceLeafIcon from '../../assets/rice_leaf_icon.svg';
 import userIcon from '../../assets/user.svg';
 import riceIcon from '../../assets/rice.png';
 import { IconImg } from './ui';
+import ProfileMenu from './ProfileMenu';
 
 export function PreviewBanner() {
   return (
@@ -24,7 +25,9 @@ export function PreviewBanner() {
 function FarmHeader({ anonymous }: { anonymous: boolean }) {
   const { farmer } = useFarmData();
   return (
-    <header className="hud-panel hud-corners px-3 sm:px-5 py-2.5 flex items-center gap-3 min-w-0">
+    // z-30: backdrop-filter makes the header its own stacking context, so the
+    // profile menu can only rise above the page if the header does.
+    <header className="hud-panel hud-corners z-30 px-3 sm:px-5 py-2.5 flex items-center gap-3 min-w-0">
       <span className="corner-tl" /><span className="corner-tr" /><span className="corner-bl" /><span className="corner-br" />
       <a href={hrefFor({ name: 'farm' })} className="flex items-center gap-3 min-w-0 flex-1" aria-label="Mi finca">
         <img src={riceLeafIcon} alt="" width={44} height={44} className="drop-shadow-[0_0_10px_rgba(140,255,77,0.6)] shrink-0" />
@@ -44,14 +47,7 @@ function FarmHeader({ anonymous }: { anonymous: boolean }) {
       {anonymous ? (
         <a href={hrefFor({ name: 'login' })} className="neon-btn min-h-[48px] text-xs">INGRESAR</a>
       ) : (
-        <a
-          href={hrefFor({ name: 'profile' })}
-          className="flex items-center gap-2 rounded-lg border border-rg-border px-2.5 py-1.5 min-h-[48px] hover:border-rg-neon/70 transition"
-          aria-label="Mi perfil"
-        >
-          <IconImg src={userIcon} alt="" size={32} />
-          <span className="hidden sm:block font-hud text-base text-rg-text">{farmer.firstName}</span>
-        </a>
+        <ProfileMenu name={farmer.firstName} />
       )}
     </header>
   );

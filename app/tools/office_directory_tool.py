@@ -193,7 +193,10 @@ class OfficeInput(BaseModel):
 
 
 find_office_tool = StructuredTool.from_function(
-    func=find_fedearroz_office, name=TOOL_NAME, description=DESCRIPTION, args_schema=OfficeInput,
+    func=find_fedearroz_office, 
+    name=TOOL_NAME, 
+    description=DESCRIPTION, 
+    args_schema=OfficeInput,
 )
 
 
