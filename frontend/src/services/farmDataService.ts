@@ -1,5 +1,5 @@
 import type { AnalysisResult, SpikeResult } from '../types';
-import type { Collaborator, CropSystem, CycleSummary, Diagnosis, Plot, ProductiveCycle, Semester } from '../types/farm';
+import type { Collaborator, CostBenchmark, CropSystem, CycleSummary, Diagnosis, Plot, ProductiveCycle, Semester } from '../types/farm';
 import { ANALYZE_TIMEOUT_MS, OryzaApiError, toApiError } from './api';
 import { farmApi, toFarmError } from './farmApi';
 
@@ -66,6 +66,7 @@ export const listPlots = () => get<Plot[]>('/plots');
 export const listCycles = () => get<CycleSummary[]>('/cycles');
 export const listCollaborators = () => get<Collaborator[]>('/collaborators');
 export const getCycle = (id: string) => get<ProductiveCycle>(cycleUrl(id));
+export const getBenchmark = (id: string) => get<CostBenchmark>(`${cycleUrl(id)}/benchmark`);
 
 export const createPlot = (body: PlotInput) => send<Plot>('post', '/plots', body);
 export const updatePlot = (id: string, body: Partial<PlotInput>) =>

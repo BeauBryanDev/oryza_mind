@@ -1,4 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { getBenchmark } from '../services/farmDataService';
+import { OryzaApiError } from '../services/api';
 import { useAuthStore } from '../stores/authStore';
 import { useFarmStore, type DetailStatus } from '../stores/farmStore';
 import { useFarmChatStore } from '../stores/farmChatStore';
@@ -36,14 +38,13 @@ export interface FarmData {
   followUps: FollowUp[];
   collaborators: Collaborator[];
   conversations: Conversation[];
-  benchmarkFor: (cycleId: string) => CostBenchmark | null;
 }
 
 const SAMPLE_SUMMARIES = SAMPLE_CYCLES.map(toSummary);
 const noop = () => {};
 
 // A logged-in farmer never sees sample data, not even mixed in. Follow-ups
-// and the benchmark stay empty until their own steps land.
+// stay empty until their own step lands.
 export function useFarmData(): FarmData {
   const farmer = useAuthStore((s) => s.farmer);
   const { status, error, plots, cycles, collaborators, diagnoses, load } = useFarmStore();
@@ -72,7 +73,6 @@ export function useFarmData(): FarmData {
       followUps: [],
       collaborators,
       conversations,
-      benchmarkFor: () => null,
     };
   }
 
@@ -88,7 +88,6 @@ export function useFarmData(): FarmData {
     followUps: SAMPLE_FOLLOW_UPS,
     collaborators: SAMPLE_COLLABORATORS,
     conversations: SAMPLE_CONVERSATIONS,
-    benchmarkFor: (cycleId: string) => (SAMPLE_BENCHMARK.cycleId === cycleId ? SAMPLE_BENCHMARK : null),
   };
 }
 
@@ -114,4 +113,42 @@ export function useCycleDetail(id: string): CycleDetail {
     return { cycle: sample, status: sample ? 'ready' : 'missing', reload: noop };
   }
   return { cycle, status: status ?? 'loading', reload: () => void loadCycle(id) };
+}
+
+export interface BenchmarkState {
+  benchmark: CostBenchmark | null;
+  status: 'loading' | 'ready' | 'error';
+  error: string | null;
+  reload: () => void;
+}
+
+// Fetched per cycle version, so a saved section re-reads the comparison.
+// The figures are the server's; nothing is computed here.
+export function useCycleBenchmark(cycle: ProductiveCycle): BenchmarkState {
+  const farmer = useAuthStore((s) => s.farmer);
+  const [tick, setTick] = useState(0);
+  const [state, setState] = useState<Omit<BenchmarkState, 'reload'>>({ benchmark: null, status: 'loading', error: null });
+
+  useEffect(() => {
+    if (!farmer) return;
+    let cancelled = false;
+    setState((s) => ({ ...s, status: 'loading', error: null }));
+    getBenchmark(cycle.id).then(
+      (benchmark) => { if (!cancelled) setState({ benchmark, status: 'ready', error: null }); },
+      (err) => {
+        if (cancelled) return;
+        const error = err instanceof OryzaApiError && err.code === 'benchmark_unavailable'
+          ? 'Las cifras nacionales de FEDEARROZ no están disponibles ahora.'
+          : 'No se pudo cargar la comparación nacional.';
+        setState({ benchmark: null, status: 'error', error });
+      },
+    );
+    return () => { cancelled = true; };
+  }, [farmer, cycle.id, cycle.version, tick]);
+
+  if (!farmer) {
+    const sample = SAMPLE_BENCHMARK.cycleId === cycle.id ? SAMPLE_BENCHMARK : null;
+    return { benchmark: sample, status: 'ready', error: null, reload: noop };
+  }
+  return { ...state, reload: () => setTick((t) => t + 1) };
 }

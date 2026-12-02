@@ -1,4 +1,4 @@
-import type { CostBenchmark, CycleInfo, Totals } from '../../types/farm';
+import type { BenchmarkRow, CostBenchmark, CycleInfo, Totals } from '../../types/farm';
 import { formatCop } from '../../utils/formatters';
 import { cn } from '../../utils/cn';
 import { Stat } from './ui';
@@ -34,40 +34,51 @@ export function TotalsPanel({ totals }: { totals: Totals }) {
   );
 }
 
-// The national series is irrigated, first semester. Anything else is shown,
-// but labelled approximate rather than compared like for like (§8).
-function comparabilityEs(b: CostBenchmark, info: CycleInfo): string[] {
+// The national series is irrigated, first semester. System and semester make
+// the comparison approximate; a year gap alone is only a note (as the server rules).
+function approximateEs(info: CycleInfo, b: CostBenchmark): string[] {
   const out: string[] = [];
   if (info.system !== b.benchmarkSystem) out.push('tu siembra no es de riego y la cifra nacional sí');
   if (info.semester !== 'I') out.push('tu siembra es del segundo semestre y la cifra nacional es del primero');
-  if (info.year !== b.benchmarkYear) out.push(`la cifra nacional más reciente es de ${b.benchmarkYear}`);
   return out;
 }
 
+// Nothing recorded is missing data, not a saving; a -100 % would read as one.
+const unrecorded = (r: BenchmarkRow) => r.category !== 'TOTAL' && r.farmerPerHaCop === 0;
+
 export function BenchmarkTable({ benchmark, info }: { benchmark: CostBenchmark; info: CycleInfo }) {
-  const reasons = comparabilityEs(benchmark, info);
+  const reasons = approximateEs(info, benchmark);
+  const missing = benchmark.rows.filter(unrecorded);
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className={cn('chip', benchmark.comparable ? 'neon-text-green' : '!text-rg-accent !border-rg-accent/60')}>
           {benchmark.comparable ? 'COMPARABLE' : 'COMPARACIÓN APROXIMADA'}
         </span>
-        <span className="text-sm text-rg-muted">FEDEARROZ {benchmark.benchmarkYear} · riego · I semestre · nacional</span>
+        <span className="text-sm text-rg-muted">
+          FEDEARROZ {benchmark.benchmarkYear} · {benchmark.benchmarkSystem} · {benchmark.benchmarkPeriod} · {benchmark.benchmarkScope}
+        </span>
       </div>
-      {reasons.length > 0 && (
+      {!benchmark.comparable && reasons.length > 0 && (
         <p className="text-sm text-rg-accent">Aproximada porque {reasons.join('; ')}.</p>
+      )}
+      {info.year !== benchmark.benchmarkYear && (
+        <p className="text-sm text-rg-muted">Nota: tu siembra es de {info.year} y la cifra nacional más reciente es de {benchmark.benchmarkYear}.</p>
       )}
 
       <div className="flex flex-col gap-2">
         {[...benchmark.rows, benchmark.total].map((r) => {
-          const over = (r.differenceCop ?? 0) > 0;
+          const none = unrecorded(r);
+          const over = !none && (r.differenceCop ?? 0) > 0;
           const total = r.category === 'TOTAL';
           return (
             <div key={r.category} className={cn('hud-panel p-3 grid grid-cols-2 sm:grid-cols-4 gap-2 items-center', total && 'hud-panel-strong')}>
               <div className={cn('col-span-2 sm:col-span-1 font-hud text-base', total ? 'neon-text' : 'text-rg-text')}>{r.category}</div>
               <div>
                 <div className="text-xs text-rg-muted">Tu costo/ha</div>
-                <div className="font-display text-base tabular-nums neon-text-green">{formatCop(r.farmerPerHaCop)}</div>
+                <div className={cn('font-display text-base tabular-nums', none ? 'text-rg-muted' : 'neon-text-green')}>
+                  {none ? 'Sin registrar' : formatCop(r.farmerPerHaCop)}
+                </div>
               </div>
               <div>
                 <div className="text-xs text-rg-muted">Nacional/ha</div>
@@ -76,14 +87,19 @@ export function BenchmarkTable({ benchmark, info }: { benchmark: CostBenchmark; 
               <div className="col-span-2 sm:col-span-1">
                 <div className="text-xs text-rg-muted">Diferencia</div>
                 <div className={cn('font-display text-base tabular-nums', over ? 'text-rg-accent' : 'text-rg-muted')}>
-                  {r.differenceCop == null ? '—' : `${over ? '+' : ''}${formatCop(r.differenceCop)}`}
-                  {r.differencePct != null && <span className="text-sm"> ({over ? '+' : ''}{r.differencePct.toLocaleString('es-CO')} %)</span>}
+                  {none || r.differenceCop == null ? '—' : `${over ? '+' : ''}${formatCop(r.differenceCop)}`}
+                  {!none && r.differencePct != null && <span className="text-sm"> ({over ? '+' : ''}{r.differencePct.toLocaleString('es-CO')} %)</span>}
                 </div>
               </div>
             </div>
           );
         })}
       </div>
+      {missing.length > 0 && (
+        <p className="text-sm text-rg-accent">
+          El TOTAL solo suma lo que has registrado. Sin registrar: {missing.map((r) => r.category).join(', ')}.
+        </p>
+      )}
 
       <details className="hud-panel p-3">
         <summary className="cursor-pointer font-hud text-base text-rg-muted min-h-[32px]">Condiciones de uso de FEDEARROZ</summary>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useCycleDetail, useFarmData } from '../hooks/useFarmData';
+import { useCycleBenchmark, useCycleDetail, useFarmData } from '../hooks/useFarmData';
 import { hashParam, hrefFor } from '../hooks/useHashRoute';
 import type { ProductiveCycle } from '../types/farm';
 import { OryzaApiError } from '../services/api';
@@ -40,14 +40,22 @@ function SectionTabs({ value, onChange }: { value: CartillaSectionKey; onChange:
 }
 
 function Summary({ cycle }: { cycle: ProductiveCycle }) {
-  const { benchmarkFor, diagnoses } = useFarmData();
-  const benchmark = benchmarkFor(cycle.id);
+  const { diagnoses } = useFarmData();
+  const bench = useCycleBenchmark(cycle);
   return (
     <div className="flex flex-col gap-5">
       <TotalsPanel totals={cycle.totals} />
       <h3 className="font-hud text-lg neon-text-green tracking-wide">Comparado con el promedio nacional</h3>
-      {benchmark ? <BenchmarkTable benchmark={benchmark} info={cycle.info} />
-                 : <p className="text-base text-rg-muted">La comparación nacional no está disponible ahora.</p>}
+      {bench.benchmark ? <BenchmarkTable benchmark={bench.benchmark} info={cycle.info} />
+        : bench.status === 'loading' ? <p role="status" className="text-base text-rg-muted">Cargando la comparación nacional…</p>
+        : (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-base text-rg-muted">{bench.error ?? 'La comparación nacional no está disponible ahora.'}</p>
+            {bench.status === 'error' && (
+              <button type="button" className="neon-btn min-h-[48px] text-xs" onClick={bench.reload}>REINTENTAR</button>
+            )}
+          </div>
+        )}
       <h3 className="font-hud text-lg neon-text-green tracking-wide">Fotos de esta siembra</h3>
       <DiagnosisTimeline items={diagnoses.filter((d) => d.cycleId === cycle.id)} />
     </div>
