@@ -12,7 +12,7 @@ from app.tools.fedearroz_tools import _fold, _load
 """
 FEDEARROZ offices: seccionales and experimental centres, by department.
 
-"Closest" means the same department (Beau, 2026-12-01): every office there is
+"Closest" means the same department, every office there is
 listed and the farmer picks the town nearest their road. No coordinates, no
 distances. A department without an office gets the Bogotá main office, never
 a neighbouring department's.

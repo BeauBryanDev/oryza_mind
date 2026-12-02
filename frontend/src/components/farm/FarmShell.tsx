@@ -20,7 +20,8 @@ export function PreviewBanner() {
   );
 }
 
-function FarmHeader() {
+// On a public page an anonymous visitor gets INGRESAR, never the preview farmer.
+function FarmHeader({ anonymous }: { anonymous: boolean }) {
   const { farmer } = useFarmData();
   return (
     <header className="hud-panel hud-corners px-3 sm:px-5 py-2.5 flex items-center gap-3 min-w-0">
@@ -35,16 +36,23 @@ function FarmHeader() {
       {/* The wrapper carries the breakpoint: .neon-btn sets display outside
           Tailwind's layers, so `hidden` on the button itself would lose. */}
       <span className="hidden sm:block">
+        <a href={hrefFor({ name: 'offices' })} className="neon-btn neon-btn-ghost min-h-[44px] text-xs">OFICINAS</a>
+      </span>
+      <span className="hidden sm:block">
         <a href={hrefFor({ name: 'home' })} className="neon-btn neon-btn-ghost min-h-[44px] text-xs">DIAGNÓSTICO</a>
       </span>
-      <a
-        href={hrefFor({ name: 'profile' })}
-        className="flex items-center gap-2 rounded-lg border border-rg-border px-2.5 py-1.5 min-h-[48px] hover:border-rg-neon/70 transition"
-        aria-label="Mi perfil"
-      >
-        <IconImg src={userIcon} alt="" size={32} />
-        <span className="hidden sm:block font-hud text-base text-rg-text">{farmer.firstName}</span>
-      </a>
+      {anonymous ? (
+        <a href={hrefFor({ name: 'login' })} className="neon-btn min-h-[48px] text-xs">INGRESAR</a>
+      ) : (
+        <a
+          href={hrefFor({ name: 'profile' })}
+          className="flex items-center gap-2 rounded-lg border border-rg-border px-2.5 py-1.5 min-h-[48px] hover:border-rg-neon/70 transition"
+          aria-label="Mi perfil"
+        >
+          <IconImg src={userIcon} alt="" size={32} />
+          <span className="hidden sm:block font-hud text-base text-rg-text">{farmer.firstName}</span>
+        </a>
+      )}
     </header>
   );
 }
@@ -66,6 +74,10 @@ const NAV: { key: string; label: string; route: Route; icon: ReactNode }[] = [
   { key: 'chat', label: 'CHAT', route: { name: 'home' },
     icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 5h16v11H8l-4 4z"/></svg> 
   },
+  { key: 'offices', label: 'OFICINAS', route: { name: 'offices' },
+    icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+  },
   { key: 'profile', label: 'PERFIL', 
     route: { name: 'profile' }, 
     icon: <IconImg src={userIcon} alt="" size={22} /> 
@@ -78,7 +90,7 @@ function FarmBottomNav({ active }: { active: string }) {
       className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-rg-border bg-rg-bg/95 backdrop-blur-md"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
-      <ul className="grid grid-cols-4">
+      <ul className="grid grid-cols-5">
         {NAV.map((it) => (
           <li key={it.key}>
             <a
@@ -87,7 +99,7 @@ function FarmBottomNav({ active }: { active: string }) {
                 active === it.key ? 'neon-text-green' : 'text-rg-muted hover:text-rg-neon')}
             >
               {it.icon}
-              <span className="font-hud text-xs tracking-[0.15em]">{it.label}</span>
+              <span className="font-hud text-xs tracking-[0.1em]">{it.label}</span>
             </a>
           </li>
         ))}
@@ -97,16 +109,18 @@ function FarmBottomNav({ active }: { active: string }) {
 }
 
 // Logged in -> the page. Not logged in -> the sample farm in preview, or the
-// login screen in a production build. While the first refresh is in flight,
-// a short loading state, so a returning farmer does not flash the login.
-export function FarmShell({ active, children }: { active: string; children: ReactNode }) {
+// login screen in a production build. A publicPage (real public data, e.g. the
+// office directory) is open to anyone and never shows the preview banner.
+// While the first refresh is in flight, a short loading state, so a returning
+// farmer does not flash the login.
+export function FarmShell({ active, publicPage = false, children }: { active: string; publicPage?: boolean; children: ReactNode }) {
   const status = useAuthStore((s) => s.status);
   const loggedIn = status === 'authenticated';
-  const allowed = loggedIn || (status === 'anonymous' && FARM_PREVIEW);
+  const allowed = loggedIn || (status === 'anonymous' && (FARM_PREVIEW || publicPage));
 
   useEffect(() => {
-    if (status === 'anonymous' && !FARM_PREVIEW) navigate({ name: 'login' });
-  }, [status]);
+    if (status === 'anonymous' && !FARM_PREVIEW && !publicPage) navigate({ name: 'login' });
+  }, [status, publicPage]);
 
   if (status === 'unknown') {
     return (
@@ -123,8 +137,8 @@ export function FarmShell({ active, children }: { active: string; children: Reac
   return (
     <div className="relative z-10 h-dvh flex flex-col overflow-hidden">
       <div className="w-full flex-1 min-h-0 flex flex-col gap-2 lg:gap-4 px-2 sm:px-4 lg:px-14 xl:px-20 py-2 lg:py-6 overflow-hidden">
-        <FarmHeader />
-        {!loggedIn && <PreviewBanner />}
+        <FarmHeader anonymous={publicPage && !loggedIn} />
+        {!loggedIn && !publicPage && <PreviewBanner />}
         <main className="flex-1 min-h-0 overflow-y-auto rg-scroll pb-24 lg:pb-4">{children}</main>
       </div>
       <FarmBottomNav active={active} />

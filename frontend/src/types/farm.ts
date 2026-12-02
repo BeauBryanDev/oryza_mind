@@ -237,3 +237,14 @@ export function toSummary(c: ProductiveCycle): CycleSummary {
     sowingDate: c.sowing.sowingDate,
   };
 }
+
+// GET /fedearroz/offices, public. Department is the official spelling.
+export interface FedearrozOffice {
+  name: string;
+  kind: 'seccional' | 'centro_experimental';
+  place: string | null;
+  town: string;
+  department: string;
+  address: string;
+  phones: string[];
+}

@@ -8,54 +8,9 @@ import loginIcon from '../assets/login.png';
 import userIcon from '../assets/user.svg';
 import { useAuthStore } from '../stores/authStore';
 import { hrefFor } from '../hooks/useHashRoute';
-
-
-// Backend Icons
-import PythonIcon from "../assets/Python.svg";
-import FastAPIIcon from "../assets/FastAPI.svg";
-import OpenCVIcon from "../assets/OpenCV.svg";
-import NumpyIcon from "../assets/Numpy.svg";
-import SklearnIcon from "../assets/Sklearn.svg";
-import TensorFlowIcon from "../assets/TensorFlow.svg";
-import YOLOIcon  from "../assets/Ultralytics.png";
-
-// Frontend Icons
-import ReactIcon from "../assets/React.svg";
-import TypeScriptIcon from "../assets/TypeScript.svg";
-import TailwindIcon from "../assets/Tailwind.svg";
-import ViteIcon from "../assets/Vite.svg";
-
-// Gemini & Google Icons
 import GeminiIcon from "../assets/GeminiIcon.png";
 import GeminiLLMIcon from "../assets/GeminiLLM.png";
 import GoogleIcon from "../assets/Google.svg";
-
-
-// Types & Credit Data
-type Credit = { src: string; label: string; link: string };
-
-const BACKEND_CREDITS: Credit[] = [
-  { src: PythonIcon, label: "Python", link: "https://www.python.org/" },
-  { src: FastAPIIcon, label: "FastAPI", link: "https://fastapi.tiangolo.com/" },
-  { src: OpenCVIcon, label: "OpenCV", link: "https://opencv.org/" },
-  { src: NumpyIcon, label: "Numpy", link: "https://numpy.org/" },
-  { src: SklearnIcon, label: "Sklearn", link: "https://scikit-learn.org/stable/" },
-  { src: TensorFlowIcon, label: "TensorFlow", link: "https://www.tensorflow.org/api_docs/python/tf" },
-  { src: YOLOIcon, label: "YOLO", link: "https://ultralytics.com/" },
-];
-
-const LLM_CREDITS: Credit[] = [
-  { src: GeminiIcon, label: "Gemini", link: "https://ai.google.dev/" },
-  { src: GeminiLLMIcon, label: "Gemini LLM", link: "https://ai.google.dev/" },
-  { src: GoogleIcon, label: "Google AI Studio", link: "https://aistudio.google.com/" },
-];
-
-const FRONTEND_CREDITS: Credit[] = [
-  { src: ReactIcon, label: "React", link: "https://reactjs.org/" },
-  { src: TypeScriptIcon, label: "TypeScript", link: "https://www.typescriptlang.org/" },
-  { src: TailwindIcon, label: "Tailwind", link: "https://tailwindcss.com/" },
-  { src: ViteIcon, label: "Vite", link: "https://vitejs.dev/" },
-];
 
 export default function Header() {
   const { modelOnline, spikeModelOnline, serviceOnline } = useAppStore();
@@ -75,9 +30,9 @@ export default function Header() {
         <div className="hud-panel hud-corners px-5 py-3 flex items-center gap-4">
           <span className="corner-tl" /><span className="corner-tr" /><span className="corner-bl" /><span className="corner-br" />
           <Logo />
-          <div className="ml-1 flex items-center gap-3">
+          <div className="ml-1 shrink-0 flex items-center gap-3">
             <div>
-              <h1 className="font-display text-xl neon-text-green tracking-widest leading-none">{APP_BRAND}</h1>
+              <h1 className="font-display text-xl neon-text-green tracking-widest leading-none whitespace-nowrap">{APP_BRAND}</h1>
               <p className="font-hud text-xs text-rg-muted tracking-[0.25em] mt-1">AI AGENT FOR RICE DISEASE DETECTION</p>
             </div>
             <a
@@ -113,8 +68,10 @@ export default function Header() {
 
           <div className="flex-1" />
 
-          {/* Open source & Gemini Credits */}
-          <TechCredits />
+          {/* The brand cluster already carries the Gemini mark; this strip only fits on wide screens. */}
+          <span className="hidden min-[1920px]:flex">
+            <PoweredByGemini />
+          </span>
 
           <div className="flex-1" />
 
@@ -291,46 +248,6 @@ function StatusPill({ label, online, icon, compact = false }: { label: string; o
         </div>
       </div>
     </div>
-  );
-}
-
-/**
- * The credit strip: thank to  these projects, and the LLM behind the agent.
- */
-function TechCredits() {
-  return (
-    <span className="flex items-center gap-10">
-      <CreditRail credits={BACKEND_CREDITS} />
-      <PoweredByGemini />
-      <CreditRail credits={FRONTEND_CREDITS} />
-    </span>
-  );
-}
-
-function CreditRail({ credits }: { credits: Credit[] }) {
-  return (
-    <span className="hidden xl:flex items-center gap-8">
-      {credits.map(({ src, label, link }) => (
-        <a
-          key={label}
-          href={link}
-          target="_blank"
-          // noopener is the security half (the opened tab cannot reach back through
-          // window.opener); noreferrer keeps it working in older browsers too.
-          rel="noopener noreferrer"
-          title={label}
-          aria-label={label}
-          className="opacity-55 transition hover:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#D6D6D6]"
-        >
-          <img
-            src={src}
-            alt={label}
-            className="h-[33px] w-[33px] shrink-0 object-contain"
-            draggable={false}
-          />
-        </a>
-      ))}
-    </span>
   );
 }
 

@@ -8,7 +8,8 @@ export type Route =
   | { name: 'farm' }
   | { name: 'plot'; id: string }
   | { name: 'cycle'; id: string }
-  | { name: 'profile' };
+  | { name: 'profile' }
+  | { name: 'offices' };
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
@@ -17,6 +18,7 @@ export function parseHash(hash: string): Route {
   if (parts[1] === 'lote' && parts[2]) return { name: 'plot', id: parts[2] };
   if (parts[1] === 'ciclo' && parts[2]) return { name: 'cycle', id: parts[2] };
   if (parts[1] === 'perfil') return { name: 'profile' };
+  if (parts[1] === 'oficinas') return { name: 'offices' };
   return { name: 'farm' };
 }
 
@@ -28,6 +30,7 @@ export function hrefFor(route: Route): string {
     case 'plot': return `#/finca/lote/${route.id}`;
     case 'cycle': return `#/finca/ciclo/${route.id}`;
     case 'profile': return '#/finca/perfil';
+    case 'offices': return '#/finca/oficinas';
   }
 }
 

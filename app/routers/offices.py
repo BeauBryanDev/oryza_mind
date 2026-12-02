@@ -22,10 +22,8 @@ class DirectoryUnavailableError(OryzaError):
 class OfficeOut(CamelModel):
     name: str
     kind: Literal["seccional", "centro_experimental"]
-    # The centre or office name before the town, e.g. 'Las Lagunas'; null for a plain seccional.
     place: str | None
     town: str
-    # Official spelling, e.g. 'La Guajira' where the booklet writes 'Guajira'.
     department: str
     address: str
     phones: list[str]
@@ -36,4 +34,5 @@ def list_offices() -> list[OfficeOut]:
     rows = office_rows()
     if not rows:
         raise DirectoryUnavailableError()
+    
     return [OfficeOut.model_validate(r) for r in rows]
