@@ -30,6 +30,7 @@ from app.tools.fedearroz_tools import ( colombia_rice_price_tool,
                                        rice_consumption_tool,
                                        rice_planted_area_tool,
                                        rice_production_costs_tool )
+from app.tools.office_directory_tool import find_fedearroz_office, find_office_tool
 from app.tools.rice_fertilizer import recommend_fertilizer_tool, recommend_rice_fertilizer
 from app.tools.rice_price_tool import get_rice_price, get_rice_price_tool
 from app.tools.weather_tool import get_crop_weather
@@ -52,7 +53,11 @@ TOOLS = [search_products_tool, get_crop_weather,
          colombia_rice_price_tool,
          rice_production_costs_tool, 
          rice_planted_area_tool,
-         rice_consumption_tool]
+         rice_consumption_tool,
+         find_office_tool]
+# Shared tools exempt from the consent floor: public contact data, nothing
+# sold and nothing about the farmer (Beau, 2026-12-02).
+FIRST_TURN_TOOLS = [find_office_tool]
 # Dispatch by tool name to the plain function, so the loop keeps the rows as
 # dicts for the response while the model gets the JSON string.
 TOOL_FUNCS = {
@@ -66,6 +71,7 @@ TOOL_FUNCS = {
     rice_production_costs_tool.name: get_rice_production_costs,
     rice_planted_area_tool.name: get_rice_planted_area,
     rice_consumption_tool.name: get_rice_consumption,
+    find_office_tool.name: find_fedearroz_office,
 }
 # Tools whose result is a plain string handed to the model as-is. Products is
 # the exception: it returns rows that also land on the response.
@@ -73,7 +79,8 @@ STRING_TOOLS = {get_crop_weather.name,
                 recommend_fertilizer_tool.name, recommend_crop_tool.name,
                 check_plant_health_tool.name, get_rice_price_tool.name,
                 colombia_rice_price_tool.name, rice_production_costs_tool.name,
-                rice_planted_area_tool.name, rice_consumption_tool.name}
+                rice_planted_area_tool.name, rice_consumption_tool.name,
+                find_office_tool.name}
 
 @lru_cache
 def get_llm() -> ChatGoogleGenerativeAI:
@@ -191,7 +198,7 @@ def run_agent(
 
     # Consent floor, enforced in code not prompt: the product tool can only run
     # in reply to something the assistant already said, so the first turn can
-    # offer a lookup but never perform one.
+    # offer a lookup but never perform one. FIRST_TURN_TOOLS are the exception.
     allow_tools = any(t.role is Role.ASSISTANT for t in history or [])
     response = _generate_with_tools(messages, state, allow_tools)
 
@@ -221,15 +228,17 @@ def _generate_with_tools(messages: list,
     corpus. Tool results are appended as ToolMessages; the AIMessage carrying
     the call is kept verbatim so Gemini's thought_signature travels back with it.
     """
-    # extra_tools are per-turn closures set by chat_service, today the farm
-    # economy pair over the farmer's own cycle (tools/farm_economy_toolset.py).
-    # They read only that farmer's records, so they skip the consent floor and
-    # are bound from the first turn; the shared TOOLS still wait for it.
+    # extra_tools are per-turn closures set by chat_service: the farm economy
+    # pair and the farmer's own office lookup. They read only that farmer's
+    # records, so they skip the consent floor and are bound from the first
+    # turn; of the shared TOOLS only FIRST_TURN_TOOLS do. An extra tool
+    # replaces the shared one of the same name.
     extra = {t.name: t.func for t in state.extra_tools}
-    tools = [*TOOLS, *state.extra_tools] if allow_tools else list(state.extra_tools)
+    shared = [t for t in (TOOLS if allow_tools else FIRST_TURN_TOOLS) if t.name not in extra]
+    tools = [*shared, *state.extra_tools]
     llm = get_llm().bind_tools(tools) if tools else get_llm()
-    # Dispatch only what was bound, so a first-turn call to a shared tool is refused.
-    funcs = {**TOOL_FUNCS, **extra} if allow_tools else extra
+    # Dispatch only what was bound, so a first-turn call to a gated tool is refused.
+    funcs = {**{t.name: TOOL_FUNCS[t.name] for t in shared}, **extra}
     string_tools = STRING_TOOLS | set(extra)
     seen_ids = {p["id"] for p in state.products}
 

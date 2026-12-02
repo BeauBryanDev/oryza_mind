@@ -31,6 +31,7 @@ from app.routers import (admin_router,
                         plots_router,
                         chat_router, 
                         health_router, 
+                        offices_router,
                         spike_router)
 """FastAPI application main entry file. Served at the root on port 8005."""
 
@@ -140,6 +141,7 @@ app.include_router(health_router)
 app.include_router(analysis_router)
 app.include_router(spike_router)
 app.include_router(chat_router)
+app.include_router(offices_router)
 
 if get_settings().mongo_uri: #  On the way v3 migration 
     app.include_router(admin_router)
