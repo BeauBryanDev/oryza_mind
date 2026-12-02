@@ -32,6 +32,8 @@ class AgentState:
     # Classes from a recent, undisputed diagnosis on the farmer's cycle. They
     # steer retrieval when no photo came with this turn; they are not a photo.
     history_diseases: list[str] = field(default_factory=list)
+    # Per-turn string tools bound beside TOOLS, e.g. the farm economy closures.
+    extra_tools: list = field(default_factory=list)
     answer: str | None = None
     error: str | None = None
 

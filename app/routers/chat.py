@@ -34,7 +34,8 @@ async def chat(
                 request.analysis is not None)
 
     if farmer_id is None:
-        # Anonymous visitors: exactly as before. History from the body, nothing stored.
+        # Anonymous visitors: exactly as they were before. 
+        # History from the body, nothing stored.
         # The agent chain is synchronous, and so is the embedding call inside its
         # retrieval tool.
         return await run_in_threadpool(chat_service, request, session_id)

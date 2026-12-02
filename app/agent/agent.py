@@ -221,7 +221,16 @@ def _generate_with_tools(messages: list,
     corpus. Tool results are appended as ToolMessages; the AIMessage carrying
     the call is kept verbatim so Gemini's thought_signature travels back with it.
     """
-    llm = get_llm().bind_tools(TOOLS) if allow_tools else get_llm()
+    # extra_tools are per-turn closures set by chat_service, today the farm
+    # economy pair over the farmer's own cycle (tools/farm_economy_toolset.py).
+    # They read only that farmer's records, so they skip the consent floor and
+    # are bound from the first turn; the shared TOOLS still wait for it.
+    extra = {t.name: t.func for t in state.extra_tools}
+    tools = [*TOOLS, *state.extra_tools] if allow_tools else list(state.extra_tools)
+    llm = get_llm().bind_tools(tools) if tools else get_llm()
+    # Dispatch only what was bound, so a first-turn call to a shared tool is refused.
+    funcs = {**TOOL_FUNCS, **extra} if allow_tools else extra
+    string_tools = STRING_TOOLS | set(extra)
     seen_ids = {p["id"] for p in state.products}
 
     for round_no in range(MAX_TOOL_ROUNDS + 1):
@@ -238,7 +247,8 @@ def _generate_with_tools(messages: list,
             raise AgentError(str(exc)) from exc
 
         logger.info("llm round %d: %.1fs, %d tool call(s)",
-                    round_no, time.perf_counter() - started, len(response.tool_calls))
+                    round_no, time.perf_counter() - started, 
+                    len(response.tool_calls))
 
         if not response.tool_calls:
             return response
@@ -247,7 +257,7 @@ def _generate_with_tools(messages: list,
         
         for call in response.tool_calls:
             
-            func = TOOL_FUNCS.get(call["name"])
+            func = funcs.get(call["name"])
             
             if func is None:
                 
@@ -267,7 +277,7 @@ def _generate_with_tools(messages: list,
                 if result is None:
                     pass  # content already set above
                 
-                elif call["name"] in STRING_TOOLS:
+                elif call["name"] in string_tools:
                     content = result
                     logger.info("tool %s %s -> string result", call["name"], call["args"])
                 else:
