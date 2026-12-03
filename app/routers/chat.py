@@ -53,8 +53,8 @@ async def chat(
             # A new chat on the farmer's single active cycle is linked to it.
             session.cycle_id = farm.cycle_id
     # Skipped with the farm context when Mongo is down: never a client-supplied value.
-    department = await farm_context.home_department(get_db(), farmer_id, farm) if session is not None else None
-    result, tools_used = await run_in_threadpool(run_chat, request, sid, history, farm, department)
+    profile = await farm_context.farmer_profile(get_db(), farmer_id) if session is not None else None
+    result, tools_used = await run_in_threadpool(run_chat, request, sid, history, farm, profile)
 
     if session is not None:
         conversation_id = await chat_memory.save_turn(session, request, result, tools_used)

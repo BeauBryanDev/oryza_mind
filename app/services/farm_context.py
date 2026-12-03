@@ -62,7 +62,18 @@ class FarmContext:
     # Loaded under the token's farmer id; the economy tools close over it.
     # Its money never goes into the block.
     cycle: ProductiveCycle | None = None
-    # The plot's free-text department, for the office lookup only.
+    # The plot's free text: department for the office lookup, names for the profile tool.
+    department: str | None = None
+    farm_name: str | None = None
+    lot_name: str | None = None
+
+
+@dataclass
+class FarmerProfile:
+    # Only what the profile tool may show: never phone, email, address or hashes.
+    first_name: str
+    last_name: str
+    municipality: str | None = None
     department: str | None = None
 
 
@@ -178,8 +189,10 @@ def render(cycle: ProductiveCycle,
                           reverse=True)[:MAX_APPLICATIONS]
     lines.append("")
     lines.append("Recent crop-protection applications (product names only, no doses by design):")
+    
     if not applications:
         lines.append("- none recorded")
+        
     for a in applications:
         products = ", ".join(_quoted(p.concept) for p in a.products) or "-"
         lines.append(f"- {_day(a.date)} {a.category}, target {_quoted(a.target)}: {products}")
@@ -188,6 +201,7 @@ def render(cycle: ProductiveCycle,
     lines.append("Pending follow-ups (set by the app; you may mention them, never create, move or close one):")
     if not follow_ups:
         lines.append("- none")
+        
     for f in follow_ups:
         what = f.disease or "panicle check"
         due = "DUE NOW" if f.is_due else f"due {_day(f.due_at)}"
@@ -205,6 +219,7 @@ async def _pick_cycle(db: AsyncDatabase,
         return await db.productive_cycles.find_one({"_id": cycle_id, "farmer_id": farmer_id})
     # No linked cycle: only an unambiguous one, the farmer's single active cycle.
     active = await db.productive_cycles.find({"farmer_id": farmer_id, "status": "active"}).limit(2).to_list()
+    
     return active[0] if len(active) == 1 else None
 
 
@@ -239,22 +254,30 @@ async def build(db: AsyncDatabase,
             filter_diseases=filter_from(diagnoses, now),
             cycle=cycle,
             department=(lot or {}).get("department"),
+            farm_name=(lot or {}).get("farm_name"),
+            lot_name=(lot or {}).get("lot_name"),
         )
     except Exception:
         logger.warning("farm context unavailable; answering without it", exc_info=True)
         return None
 
 
-async def home_department(db: AsyncDatabase,
-                          farmer_id: ObjectId,
-                          farm: FarmContext | None
-                          ) -> str | None:
-    """The plot's department, else the farmer's own. Best-effort, None on failure."""
-    if farm is not None and farm.department:
-        return farm.department
+async def farmer_profile(db: AsyncDatabase,
+                         farmer_id: ObjectId
+                         ) -> FarmerProfile | None:
+    """The farmer's own name and place, projected so nothing else is read. None on failure."""
     try:
-        doc = await db.farmers.find_one({"_id": farmer_id}, {"department": 1})
-        return (doc or {}).get("department")
+        doc = await db.farmers.find_one({"_id": farmer_id},
+                                        {"first_name": 1, 
+                                         "last_name": 1,
+                                         "municipality": 1, 
+                                         "department": 1})
+        if not doc:
+            return None
+        return FarmerProfile(first_name=doc.get("first_name") or "",
+                             last_name=doc.get("last_name") or "",
+                             municipality=doc.get("municipality"),
+                             department=doc.get("department"))
     except Exception:
-        logger.warning("farmer department unavailable", exc_info=True)
+        logger.warning("farmer profile unavailable", exc_info=True)
         return None
