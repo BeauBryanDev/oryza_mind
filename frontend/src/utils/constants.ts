@@ -25,6 +25,9 @@ export const VISION_MODEL_LABEL = 'YOLOv8s-SEG';
 export const SPIKE_MODEL_LABEL = 'EFFICIENTNET-B0';
 // Matches MAX_IMAGES in app/services/spike_service.py.
 export const MAX_SPIKE_IMAGES = 3;
+export const GRAINS_MODEL_LABEL = 'YOLO11n';
+// Matches MAX_IMAGES in app/services/rice_grains.py.
+export const MAX_GRAIN_IMAGES = 1;
 // these is my color palette , I  like it for thia Agriculture SPA 
 export const DISEASE_COLORS = ['#8CFF4D', '#C7F000', '#39FF70', '#4FA65B', '#2E7A3A'];
 

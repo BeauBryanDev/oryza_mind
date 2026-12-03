@@ -99,6 +99,30 @@ export interface HealthResponse {
   modelLoaded: boolean;
   weaviateReady: boolean;
   spikeModelLoaded: boolean;
+  grainsModelLoaded?: boolean;
+}
+
+// Grain quality detector (YOLO11n). Its classes are not diseases. Shares are
+// by count, not weight: an estimate from a photo, not a mill grade.
+export interface GrainClassCount {
+  name: string;
+  label: string;
+  count: number;
+  percentage: number;
+}
+
+export interface GrainResult {
+  totalGrains: number;
+  classes: GrainClassCount[];
+  saturated: boolean; // count hit maxDetections, so the total is a floor
+  maxDetections: number;
+  confidenceThreshold: number;
+  annotatedImage: string; // data:image/jpeg;base64
+  imageWidth: number;
+  imageHeight: number;
+  filename: string | null;
+  modelLabel: string;
+  notice: string;
 }
 
 // Spike classifier (EfficientNetB0). A separate model with its own endpoint:

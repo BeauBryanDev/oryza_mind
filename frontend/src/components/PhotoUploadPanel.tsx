@@ -1,25 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
 import type { UploadedImage } from '../types';
 import { useAnalysis } from '../hooks/useAnalysis';
+import { useGrains } from '../hooks/useGrains';
 import { useSpike } from '../hooks/useSpike';
 import { useAnalysisStore } from '../stores/analysisStore';
 import { useSpikeStore } from '../stores/spikeStore';
 import { makeId, makePreviewUrl, revokePreviewUrl } from '../utils/imageUtils';
 import { validateBatch } from '../utils/validators';
-import { MAX_IMAGES, SPIKE_MODEL_LABEL, VISION_MODEL_LABEL } from '../utils/constants';
+import {
+  GRAINS_MODEL_LABEL, MAX_GRAIN_IMAGES, MAX_IMAGES, SPIKE_MODEL_LABEL, VISION_MODEL_LABEL,
+} from '../utils/constants';
 import PipelineStatus from './PipelineStatus';
 import SpikePipelineStatus from './SpikePipelineStatus';
 import { HEALTHY, UNHEALTHY } from './SpikeResultViewer';
 
 type PhotoKind = 'leaf' | 'spike' | 'grain';
 
-// The choice decides the endpoint: /analyze (YOLOv8s-seg) or /spike
-// (EfficientNet-B0). No default, so a photo is never sent to a model the
-// visitor did not pick. Grains has no model yet (v4) and cannot be chosen.
+// The choice decides the endpoint: /analyze (YOLOv8s-seg), /spike
+// (EfficientNet-B0) or /grains (YOLO11n). No default, so a photo is never sent
+// to a model the visitor did not pick.
 const KINDS: { value: PhotoKind; label: string; disabled?: boolean }[] = [
   { value: 'leaf', label: 'Rice Leaf' },
   { value: 'spike', label: 'Spike (panicle)' },
-  { value: 'grain', label: 'Rice Grains (coming in v4)', disabled: true },
+  { value: 'grain', label: 'Rice Grains' },
 ];
 
 // Fresh object URLs for a store, which revokes its own on clear. Sharing the
@@ -40,7 +43,11 @@ export default function PhotoUploadPanel() {
   const { run: runSpike, result: spikeResult } = useSpike();
   const leafStage = useAnalysisStore((s) => s.stage);
   const spikeRunning = useSpikeStore((s) => s.running);
-  const running = (leafStage !== 'IDLE' && leafStage !== 'COMPLETED' && leafStage !== 'ERROR') || spikeRunning;
+  const { run: runGrains, running: grainsRunning, error: grainsError } = useGrains();
+  const running = (leafStage !== 'IDLE' && leafStage !== 'COMPLETED' && leafStage !== 'ERROR')
+    || spikeRunning || grainsRunning;
+  // The grain endpoint takes one photo; the drop zone allows three for the others.
+  const tooManyForGrains = kind === 'grain' && images.length > MAX_GRAIN_IMAGES;
 
   // Release this panel's own preview URLs when it unmounts.
   const imagesRef = useRef(images);
@@ -80,10 +87,15 @@ export default function PhotoUploadPanel() {
       store.clearImages();
       store.addImages(copyFor(images));
       await runSpike();
+    } else if (kind === 'grain' && !tooManyForGrains) {
+      await runGrains(images[0]);
     }
   };
 
-  const model = kind === 'leaf' ? VISION_MODEL_LABEL : kind === 'spike' ? SPIKE_MODEL_LABEL : 'CHOOSE A PHOTO TYPE';
+  const model = kind === 'leaf' ? VISION_MODEL_LABEL
+    : kind === 'spike' ? SPIKE_MODEL_LABEL
+    : kind === 'grain' ? GRAINS_MODEL_LABEL
+    : 'CHOOSE A PHOTO TYPE';
 
   return (
     <section aria-label="Photo upload panel" className="hud-panel hud-corners p-5 flex flex-col gap-4">
@@ -136,13 +148,32 @@ export default function PhotoUploadPanel() {
           {KINDS.map((k) => <option key={k.value} value={k.value} disabled={k.disabled}>{k.label}</option>)}
         </select>
         <span className="block mt-1 text-xs text-rg-muted">
-          Choose what the photo shows: a leaf, or the panicle (spike). Each goes to its own model.
+          Choose what the photo shows: a leaf, the panicle (spike), or loose grains. Each goes to its own model.
         </span>
       </label>
 
-      {error && (
+      {/* The detector was trained only on close shots of grains on black, so
+          the photo has to look like that for the counts to mean anything. */}
+      {kind === 'grain' && (
+        <div className="rounded-md border border-rg-neon/40 bg-rg-neon/[0.04] px-3 py-2 text-sm text-rg-text leading-snug fade-in">
+          <p className="font-hud text-xs tracking-[0.2em] neon-text-green mb-1">HOW TO TAKE THE GRAIN PHOTO</p>
+          <p>Spread the grains on a black surface, such as black-painted wood.</p>
+          <p>Hold the camera straight down, no higher than 15 cm above the grains.</p>
+          <p>Keep every grain flat at the same height: one layer, no piles or stacked grains.</p>
+          <p>Use at most about 250 grains. The model counts up to 300 per photo.</p>
+          <p className="mt-1 text-xs text-rg-muted">One photo per check. The result is an estimate from a photo, not a mill grade.</p>
+        </div>
+      )}
+
+      {(error || (kind === 'grain' && grainsError)) && (
         <div className="rounded-md border border-rg-accent/50 bg-rg-accent/10 px-3 py-2 text-rg-accent font-hud tracking-[0.15em] text-xs fade-in">
-          ⚠ {error}
+          ⚠ {error ?? grainsError}
+        </div>
+      )}
+
+      {tooManyForGrains && (
+        <div className="rounded-md border border-rg-accent/50 bg-rg-accent/10 px-3 py-2 text-rg-accent font-hud tracking-[0.15em] text-xs fade-in">
+          ⚠ THE GRAIN CHECK TAKES ONE PHOTO. REMOVE {images.length - MAX_GRAIN_IMAGES}.
         </div>
       )}
 
@@ -194,7 +225,7 @@ export default function PhotoUploadPanel() {
 
       <div className="sticky bottom-0 bg-rg-panel/95 backdrop-blur-sm pt-3 pb-1 mt-auto z-10 border-t border-rg-border/20">
         <button className="neon-btn w-full py-3 relative" onClick={() => void analyze()}
-          disabled={images.length === 0 || !kind || running} aria-label="Analyze images">
+          disabled={images.length === 0 || !kind || running || tooManyForGrains} aria-label="Analyze images">
           <div className="flex flex-col items-center gap-0.5">
             <span className="flex items-center gap-2 text-sm">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="4"/></svg>

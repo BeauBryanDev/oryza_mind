@@ -1,5 +1,7 @@
 import { useAnalysisStore } from '../stores/analysisStore';
+import { useGrainsStore } from '../stores/grainsStore';
 import { useSpikeStore } from '../stores/spikeStore';
+import GrainResultViewer from './GrainResultViewer';
 import SegmentationViewer from './SegmentationViewer';
 import SpikeResultViewer from './SpikeResultViewer';
 import FindingsList from './FindingsList';
@@ -13,6 +15,8 @@ export default function DashboardPanel() {
  
   const { result, stage, error } = useAnalysisStore();
   const spike = useSpikeStore((s) => s.result);
+  const grains = useGrainsStore((s) => s.result);
+  const grainsRunning = useGrainsStore((s) => s.running);
   const primary = result?.primaryDisease ?? null;
 
   return (
@@ -27,7 +31,13 @@ export default function DashboardPanel() {
         <h2 className="font-display neon-text-green tracking-widest text-base">ANALYSIS RESULTS</h2>
       </header>
 
-      {!result && !spike && stage === 'IDLE' && <EmptyState />}
+      {!result && !spike && !grains && !grainsRunning && stage === 'IDLE' && <EmptyState />}
+
+      {grains && (
+        <div className="fade-in">
+          <GrainResultViewer />
+        </div>
+      )}
 
       {error && (
         <div className="hud-panel px-3 py-2 border-rg-accent/60 text-rg-accent font-hud tracking-[0.15em] text-xs">
@@ -108,7 +118,7 @@ export default function DashboardPanel() {
         </div>
       )}
 
-      {!result && !spike && stage !== 'IDLE' && (
+      {!result && !spike && !grains && (stage !== 'IDLE' || grainsRunning) && (
         
         <div className="flex-1 flex items-center justify-center py-10">
           <div className="text-center">

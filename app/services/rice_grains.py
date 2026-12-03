@@ -60,7 +60,7 @@ def draw(image_bgr: np.ndarray,
     tf = max(lw - 1, 1)
     fs = lw / 3
 
-    for (x1, y1, x2, y2), score, cid in zip(boxes.astype(int), scores, class_ids):
+    for (x1, y1, x2, y2), score, cid in zip(boxes.astype(int), cores, class_ids):
         color = COLORS[int(cid)]
         cv2.rectangle(out, (x1, y1), (x2, y2), color, lw, cv2.LINE_AA)
         text = f"{GRAIN_CLASS_NAMES[int(cid)]} {score:.2f}"
