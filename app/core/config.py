@@ -32,6 +32,14 @@ DETECT_THRESHOLDS: dict[str, float] = { #  intended becuase model did not got go
 }  # it was a bleeding dificult dataset training day , hence even though
 #  metrics were not good, I made inference test and I liked the results
 
+# YOLO11n grain detector classes, in ONNX metadata order. Not diseases: they
+# must never reach the Weaviate disease_name filter.
+GRAIN_CLASS_NAMES: tuple[str, ...] = (
+    "High_Quality_Rice",
+    "Medium_Quality_Rice",
+    "Small_Broken_Rice",
+)
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=REPO_ROOT / ".env",
@@ -108,6 +116,15 @@ class Settings(BaseSettings):
     # Below this margin from the threshold the call is reported as uncertain
     # rather than dressed up as a decision.
     spike_uncertain_margin: float = 0.10
+
+    # Rice grain quality, YOLO11n detect, static 640, no NMS in the graph.
+    # conf, iou and max_det are ultralytics' predict defaults, so counts match
+    # a Colab predict on the same file. A photo that hits max_det is saturated.
+    grains_model_path: Path = REPO_ROOT / "ml" / "rice_grains_model.onnx"
+    grains_input_size: int = 640
+    grains_confidence_threshold: float = 0.25
+    grains_iou_threshold: float = 0.7
+    grains_max_detections: int = 300
 
     # Tabular tools, sklearn artifacts. Both are LLM-decided tools, not chain steps.
     fertilizer_model_path: Path = REPO_ROOT / "ml" / "decision_tree_fertilizer.joblib"
