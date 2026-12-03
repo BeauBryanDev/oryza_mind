@@ -29,8 +29,9 @@ from app.routers import (admin_router,
                         diagnoses_router,
                         follow_ups_router,
                         plots_router,
-                        chat_router, 
-                        health_router, 
+                        chat_router,
+                        grains_router,
+                        health_router,
                         offices_router,
                         spike_router)
 """FastAPI application main entry file. Served at the root on port 8005."""
@@ -140,6 +141,7 @@ async def unhandled_error_handler(request: Request, exc: Exception) -> JSONRespo
 app.include_router(health_router)
 app.include_router(analysis_router)
 app.include_router(spike_router)
+app.include_router(grains_router)
 app.include_router(chat_router)
 app.include_router(offices_router)
 

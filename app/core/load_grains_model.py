@@ -26,6 +26,7 @@ class GrainsModel:
         """Raw output0, (1, 7, 8400): 4 box + 3 class scores per anchor."""
         try:
             return self.session.run(None, {self.input_name: tensor})[0]
+        
         except Exception as exc:
             logger.exception("grains onnx inference failed")
             raise InferenceError(str(exc)) from exc
@@ -42,6 +43,7 @@ def get_grains_model() -> GrainsModel:
     shape = tuple(session.get_inputs()[0].shape)
     if shape != EXPECTED_INPUT:
         raise ModelNotLoadedError(f"Grains model input shape {shape}, want {EXPECTED_INPUT}")
+    
     out_shape = tuple(session.get_outputs()[0].shape)
     if out_shape != EXPECTED_OUTPUT:
         raise ModelNotLoadedError(f"Grains model output shape {out_shape}, want {EXPECTED_OUTPUT}")
