@@ -66,7 +66,7 @@ def test_chat_on_the_single_active_cycle_gets_the_block(client, db, monkeypatch)
     from app.services import diagnosis_log
     got = {}
 
-    def capture(request, session_id, history, farm=None):
+    def capture(request, session_id, history, farm=None, profile=None):
         got["farm"] = farm
         from app.schemas.chat import ChatResponse
         return ChatResponse(reply="ok"), []

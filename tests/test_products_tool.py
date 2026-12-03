@@ -62,14 +62,15 @@ def test_prices_never_reach_the_model_or_the_response():
 
 
 class _FakeLLM:
-    """Records whether tools were bound and scripts one tool call then prose."""
+    """Records whether the product tool was bound and scripts one call then prose."""
 
     def __init__(self):
         self.bound = False
         self.calls = 0
 
     def bind_tools(self, tools):
-        self.bound = True
+        # The office lookup is bound on every turn; only the product tool is gated.
+        self.bound = "search_agrochemical_products" in [t.name for t in tools]
         return self
 
     def invoke(self, messages):

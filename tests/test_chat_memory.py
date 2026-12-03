@@ -19,7 +19,7 @@ def seen(db, monkeypatch):  # noqa: F811
     """Stub the agent; record the history each turn was given."""
     calls: list[list] = []
 
-    def fake_run_chat(request, session_id, history, farm=None):
+    def fake_run_chat(request, session_id, history, farm=None, profile=None):
         calls.append([(t.role.value, t.content) for t in history])
         cite = Citation(chunk_id="c1", document_title="IRRI Ch.2")
         return ChatResponse(reply=f"answer {len(calls)}", citations=[cite]), ["search_agrochemical_products"]
@@ -31,6 +31,8 @@ def seen(db, monkeypatch):  # noqa: F811
     monkeypatch.setattr(chat, "run_chat", fake_run_chat)
     monkeypatch.setattr(chat, "chat_service", fake_anonymous)
     monkeypatch.setattr(chat_memory, "get_db", lambda: db)
+    # The router reads farm context and the farmer profile through its own get_db.
+    monkeypatch.setattr(chat, "get_db", lambda: db)
     return calls
 
 

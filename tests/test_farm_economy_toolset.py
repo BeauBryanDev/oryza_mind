@@ -66,11 +66,12 @@ def test_consent_floor_holds_and_the_closure_dispatches(monkeypatch):
     monkeypatch.setattr(agent_mod, "get_llm", lambda: FakeLLM())
     state = AgentState(session_id="s", extra_tools=fe.build(_cycle()))
 
-    # First turn: only the farmer's own economy tools are bound, and a call to a
-    # shared tool is refused rather than run.
+    # First turn: the farmer's own economy tools and the office lookup are bound,
+    # and a call to a gated shared tool is refused rather than run.
     first = [HumanMessage(content="hola")]
     agent_mod._generate_with_tools(first, state, allow_tools=False)
-    assert sorted(bound[0]) == sorted([fe.ECONOMICS_TOOL_NAME, fe.BENCHMARK_TOOL_NAME])
+    assert sorted(bound[0]) == sorted([fe.ECONOMICS_TOOL_NAME, fe.BENCHMARK_TOOL_NAME,
+                                       *(t.name for t in agent_mod.FIRST_TURN_TOOLS)])
     refused = next(m for m in first if isinstance(m, ToolMessage))
     assert refused.content.startswith("Unknown tool") and state.tools_used == []
 
@@ -82,7 +83,7 @@ def test_consent_floor_holds_and_the_closure_dispatches(monkeypatch):
     assert state.tools_used == [fe.ECONOMICS_TOOL_NAME]
 
 
-def test_anonymous_first_turn_binds_nothing(monkeypatch):
+def test_anonymous_first_turn_binds_only_the_office_lookup(monkeypatch):
     calls = []
 
     class FakeLLM:
@@ -95,4 +96,4 @@ def test_anonymous_first_turn_binds_nothing(monkeypatch):
 
     monkeypatch.setattr(agent_mod, "get_llm", lambda: FakeLLM())
     agent_mod._generate_with_tools([HumanMessage(content="hola")], AgentState(session_id="s"), allow_tools=False)
-    assert calls == []
+    assert [[t.name for t in tools] for tools in calls] == [["find_fedearroz_office"]]
