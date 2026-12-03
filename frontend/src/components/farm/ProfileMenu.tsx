@@ -7,8 +7,13 @@ import { IconImg } from './ui';
 
 const ITEM = 'w-full min-h-[48px] px-4 flex items-center font-hud text-base tracking-wide text-left transition';
 
-// The user button in the farmer header: VER MI PERFIL, EDITAR PERFIL, SALIR.
-export default function ProfileMenu({ name }: { name: string }) {
+// The user button: VER MI PERFIL, EDITAR PERFIL, SALIR. On the public Home
+// header (withFarm) it also carries MI FINCA, the way into the farmer area.
+export default function ProfileMenu({ name, withFarm = false, small = false }: {
+  name: string;
+  withFarm?: boolean;
+  small?: boolean;
+}) {
   const loggedIn = useAuthStore((s) => s.status === 'authenticated');
   const logout = useAuthStore((s) => s.logout);
   const [open, setOpen] = useState(false);
@@ -56,11 +61,12 @@ export default function ProfileMenu({ name }: { name: string }) {
         aria-expanded={open}
         aria-label="Menú de mi perfil"
         onClick={() => setOpen((o) => !o)}
-        className={cn('flex items-center gap-2 rounded-lg border px-2.5 py-1.5 min-h-[48px] transition',
+        className={cn('flex items-center gap-2 rounded-lg border transition',
+          small ? 'px-2 py-1 min-h-[36px]' : 'px-2.5 py-1.5 min-h-[48px]',
           open ? 'border-rg-neon/70' : 'border-rg-border hover:border-rg-neon/70')}
       >
-        <IconImg src={userIcon} alt="" size={32} />
-        <span className="hidden sm:block font-hud text-base text-rg-text">{name}</span>
+        <IconImg src={userIcon} alt="" size={small ? 24 : 32} />
+        <span className={cn('font-hud text-rg-text', small ? 'text-sm' : 'hidden sm:block text-base')}>{name}</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
           className={cn('text-rg-muted transition-transform', open && 'rotate-180')} aria-hidden="true">
           <path d="M6 9l6 6 6-6" />
@@ -73,6 +79,10 @@ export default function ProfileMenu({ name }: { name: string }) {
         <div className="absolute right-0 top-full mt-2 z-40 w-56">
         <div role="menu" className="hud-panel hud-panel-strong py-1.5 fade-in"
           style={{ background: 'var(--color-rg-panel)' }}>
+          {withFarm && (
+            <a role="menuitem" href={hrefFor({ name: 'farm' })} onClick={() => setOpen(false)}
+              className={cn(ITEM, 'neon-text-green hover:bg-rg-neon/10')}>MI FINCA</a>
+          )}
           <a role="menuitem" href={hrefFor({ name: 'profile' })} onClick={() => setOpen(false)}
             className={cn(ITEM, 'text-rg-text hover:bg-rg-neon/10 hover:text-rg-neon')}>VER MI PERFIL</a>
           <a role="menuitem" href={hrefFor({ name: 'profileEdit' })} onClick={() => setOpen(false)}

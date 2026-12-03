@@ -5,9 +5,9 @@ import { formatClock, formatDate } from '../utils/formatters';
 import { APP_BRAND, SPIKE_MODEL_LABEL, VISION_MODEL_LABEL } from '../utils/constants';
 import riceLeafIcon from '../assets/rice_leaf_icon.svg';
 import loginIcon from '../assets/login.png';
-import userIcon from '../assets/user.svg';
 import { useAuthStore } from '../stores/authStore';
 import { hrefFor } from '../hooks/useHashRoute';
+import ProfileMenu from './farm/ProfileMenu';
 import GeminiIcon from "../assets/GeminiIcon.png";
 import GeminiLLMIcon from "../assets/GeminiLLM.png";
 import GoogleIcon from "../assets/Google.svg";
@@ -189,24 +189,13 @@ export default function Header() {
   );
 }
 
-// Entry to the farmer area: INGRESAR (login.png) for visitors, the farmer's
-// name with user.svg once logged in.
+// Entry to the farmer area: INGRESAR (login.png) for visitors, the profile
+// menu (with MI FINCA) once logged in.
 function FarmLoginButton({ small = false }: { small?: boolean }) {
   const farmer = useAuthStore((s) => s.farmer);
 
   if (farmer) {
-    return (
-      <a
-        href={hrefFor({ name: 'farm' })}
-        title="Mi finca"
-        aria-label={`Mi finca de ${farmer.firstName}`}
-        className={`hud-panel shrink-0 flex items-center gap-2 transition hover:border-rg-neon/80 ${small ? 'px-2 py-1 min-h-[36px]' : 'px-3 py-2'}`}
-      >
-        <img src={userIcon} alt="" width={small ? 24 : 34} height={small ? 24 : 34}
-          className="drop-shadow-[0_0_8px_rgba(140,255,77,0.4)]" />
-        <span className={`font-hud tracking-wide text-rg-text ${small ? 'text-sm' : 'hidden 2xl:inline text-base'}`}>{farmer.firstName}</span>
-      </a>
-    );
+    return <ProfileMenu name={farmer.firstName} withFarm small={small} />;
   }
 
   return (
