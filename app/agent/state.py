@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from app.rag.retriever import RetrievedChunk
+from app.schemas.chat import GrainSummary
 from app.schemas.common import PipelineStage, SeverityLevel
 
 """Agent state carried through one analysis or chat turn."""
@@ -32,6 +33,9 @@ class AgentState:
     # Classes from a recent, undisputed diagnosis on the farmer's cycle. They
     # steer retrieval when no photo came with this turn; they are not a photo.
     history_diseases: list[str] = field(default_factory=list)
+    # Latest grain check. Kept apart from the disease fields so it can never
+    # reach target_diseases or the Weaviate filter.
+    grains: GrainSummary | None = None
     # Per-turn string tools bound beside TOOLS, e.g. the farm economy closures.
     extra_tools: list = field(default_factory=list)
     answer: str | None = None

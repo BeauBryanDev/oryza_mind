@@ -8,7 +8,7 @@ from functools import lru_cache
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
-from app.agent.prompts import vision_context
+from app.agent.prompts import grain_context, vision_context
 from app.agent.query_rewrite import retrieval_queries
 from app.agent.state import AgentState
 from app.core.config import get_settings
@@ -187,6 +187,7 @@ def run_agent(
             SYSTEM_PROMPT,
             format_rule,
             vision_context(state),
+            grain_context(state),
             state.farm_context,
             "Retrieved passages:",
             format_context(chunks),

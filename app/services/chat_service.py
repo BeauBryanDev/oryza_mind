@@ -68,6 +68,7 @@ def run_chat(request: ChatRequest,
              ) -> tuple[ChatResponse, list[str]]:
     """One turn with the history the caller chose. Returns the tool names used too."""
     state = _state_from(request.analysis, session_id)
+    state.grains = request.grains
 
     if farm is not None:
         state.farm_context = farm.block

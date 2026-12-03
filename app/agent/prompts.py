@@ -52,6 +52,33 @@ def vision_context(state: AgentState) -> str:
     return "\n".join(l for l in lines if l)
 
 
+GRAIN_RULES = """\
+- This is an estimate from one photo, shares by grain count, not by weight. It
+  is not a mill grade; never present it as one.
+- It is not a disease finding. Never infer or name a disease from it.
+- Answer questions about it from these numbers; do not ask for another grain
+  photo unless the user asks how to take a better one.
+- If the passages below do not cover grain quality or breakage, explain from
+  general agronomy (harvest timing and grain moisture, drying, threshing,
+  milling) and mark that part plainly as "not from the OryzaMind sources".
+  No dose, rate or amount per area from memory, and no invented citation."""
+
+
+def grain_context(state: AgentState) -> str | None:
+    """The latest grain check, or nothing when there is none."""
+    g = state.grains
+    if g is None:
+        return None
+
+    total = (f"at least {g.total_grains} grains (the count was cut off at the "
+             f"model's limit of {g.max_detections}, so the shares are of the "
+             "grains it counted)") if g.saturated else f"{g.total_grains} grains"
+    lines = [f"Grain photo check (YOLO11n detector): {total}."]
+    lines += [f"- {c.label}: {c.count} ({c.percentage:.1f}%)" for c in g.classes]
+
+    return "\n".join(lines) + "\n" + GRAIN_RULES
+
+
 # Query rewrite for Spanish chat. Retrieval only: the answer still sees the
 # farmer's own words.
 

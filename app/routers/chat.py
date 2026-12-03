@@ -29,9 +29,10 @@ async def chat(
     session_id: str | None = Header(default=None, alias="X-Session-Id"),
 ) -> ChatResponse:
     
-    logger.info("chat: %d chars, analysis=%s", 
-                len(request.message), 
-                request.analysis is not None)
+    logger.info("chat: %d chars, analysis=%s, grains=%s",
+                len(request.message),
+                request.analysis is not None,
+                request.grains is not None)
 
     if farmer_id is None:
         # Anonymous visitors: exactly as they were before. 
