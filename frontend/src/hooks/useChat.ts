@@ -4,6 +4,7 @@ import { useChatStore } from '../stores/chatStore';
 import { useAnalysisStore } from '../stores/analysisStore';
 import { useAuthStore } from '../stores/authStore';
 import { useFarmChatStore } from '../stores/farmChatStore';
+import { useGrainsStore } from '../stores/grainsStore';
 import { sendChatMessage } from '../services/chatService';
 import { OryzaApiError } from '../services/api';
 
@@ -28,6 +29,7 @@ export function useChat(): ChatView {
   const farmer = useAuthStore((s) => s.farmer);
   const chat = useChatStore();
   const { result } = useAnalysisStore();
+  const grains = useGrainsStore((s) => s.summary);
   const home = useFarmChatStore((s) => s.threads.home);
   const openHome = useFarmChatStore((s) => s.open);
   const farmSend = useFarmChatStore((s) => s.send);
@@ -48,7 +50,7 @@ export function useChat(): ChatView {
       chat.setSending(true);
       chat.setTyping(true);
       try {
-        const res = await sendChatMessage(trimmed, chat.messages, result);
+        const res = await sendChatMessage(trimmed, chat.messages, result, grains);
         chat.addMessage({ role: 'assistant', content: res.reply, citations: res.citations });
       } catch (err) {
         const message = err instanceof OryzaApiError ? err.message : 'The request could not be completed.';
@@ -59,7 +61,7 @@ export function useChat(): ChatView {
         chat.setTyping(false);
       }
     },
-    [chat, result]
+    [chat, result, grains]
   );
 
   if (farmer) {
@@ -70,8 +72,8 @@ export function useChat(): ChatView {
       isSending: !!home?.sending || home?.status === 'loading',
       loading: !home || home.status === 'loading',
       error: home?.error ?? null,
-      // The Home photo's result still reaches the agent as context.
-      send: (text) => farmSend('home', text, { analysis: result }),
+      // The Home photo results still reach the agent as context.
+      send: (text) => farmSend('home', text, { analysis: result, grains }),
       startNew: () => farmStartNew('home'),
     };
   }

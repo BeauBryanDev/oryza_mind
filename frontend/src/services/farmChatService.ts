@@ -1,4 +1,4 @@
-import type { AnalysisResult, ChatResponse } from '../types';
+import type { AnalysisResult, ChatResponse, GrainSummary } from '../types';
 import type { Conversation, StoredMessage } from '../types/farm';
 import { ANALYZE_TIMEOUT_MS } from './api';
 import { farmApi, toFarmError } from './farmApi';
@@ -10,6 +10,8 @@ import { farmApi, toFarmError } from './farmApi';
 export interface FarmChatBody {
   message: string;
   analysis: AnalysisResult | null;
+  // The latest Home grain check, numbers only.
+  grains: GrainSummary | null;
   // Continue this conversation; null starts a new one.
   conversationId: string | null;
   // Links a new conversation to a cycle. Ignored when continuing one.

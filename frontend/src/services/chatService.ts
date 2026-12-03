@@ -1,11 +1,12 @@
-import type { AnalysisResult, ChatMessage, ChatResponse } from '../types';
+import type { AnalysisResult, ChatMessage, ChatResponse, GrainSummary } from '../types';
 import { api, toApiError } from './api';
 
 export async function sendChatMessage(
 
   message: string,
   history: ChatMessage[],
-  analysis: AnalysisResult | null
+  analysis: AnalysisResult | null,
+  grains: GrainSummary | null = null
 ): Promise<ChatResponse> {
 
   try {
@@ -14,6 +15,7 @@ export async function sendChatMessage(
       message,
       history: history.map((m) => ({ role: m.role, content: m.content })),
       analysis,
+      grains,
     });
     
     return data;

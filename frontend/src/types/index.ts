@@ -111,6 +111,14 @@ export interface GrainClassCount {
   percentage: number;
 }
 
+// What the chat sends about the latest grain check: the numbers, never the image.
+export interface GrainSummary {
+  totalGrains: number;
+  saturated: boolean;
+  maxDetections: number;
+  classes: GrainClassCount[];
+}
+
 export interface GrainResult {
   totalGrains: number;
   classes: GrainClassCount[];

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AnalysisResult, ChatMessage } from '../types';
+import type { AnalysisResult, ChatMessage, GrainSummary } from '../types';
 import type { Conversation, StoredMessage } from '../types/farm';
 import * as chat from '../services/farmChatService';
 import { OryzaApiError } from '../services/api';
@@ -19,6 +19,7 @@ export interface Thread {
 
 export interface SendOptions {
   analysis?: AnalysisResult | null;
+  grains?: GrainSummary | null;
   cycleId?: string | null;
   diagnosisId?: string | null;
 }
@@ -116,6 +117,7 @@ export const useFarmChatStore = create<FarmChatState>()((set, get) => {
         const { response, conversationId } = await chat.sendFarmChat({
           message: trimmed,
           analysis: opts.analysis ?? null,
+          grains: opts.grains ?? null,
           conversationId: t.conversationId,
           cycleId: opts.cycleId ?? cycleOf(key),
           diagnosisId: opts.diagnosisId ?? null,
